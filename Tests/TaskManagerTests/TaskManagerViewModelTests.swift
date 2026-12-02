@@ -62,10 +62,14 @@ struct TaskManagerViewModelTests {
         #expect(viewModel.backgroundProcesses.allSatisfy { $0.category != .app })
         #expect(viewModel.backgroundProcesses.contains(where: { $0.name == "Acrobat Update Service" }))
 
-        #expect(viewModel.allFlatDetailsProcesses.count == 8)
-        #expect(viewModel.allFlatDetailsProcesses.contains(where: { $0.pid == 2100 && $0.name == "Firefox" }))
-        #expect(viewModel.allFlatDetailsProcesses.contains(where: { $0.pid == 2101 && $0.name == "Firefox Web Content" }))
-        #expect(viewModel.allFlatDetailsProcesses.contains(where: { $0.pid == 2102 && $0.name == "Firefox GPU Helper" }))
+        let flat = viewModel.allFlatDetailsProcesses
+        let flatNamesByPID: [Int: String] = Dictionary(
+            uniqueKeysWithValues: flat.map { (Int($0.pid), $0.name) }
+        )
+        #expect(flat.count == 8)
+        #expect(flatNamesByPID[2100] == "Firefox")
+        #expect(flatNamesByPID[2101] == "Firefox Web Content")
+        #expect(flatNamesByPID[2102] == "Firefox GPU Helper")
     }
 
     @Test("Filters processes case-insensitively by name, publisher, PID, or child helper process")

@@ -201,6 +201,11 @@ public final class MockMetricsProvider: SystemMetricsProviding, Sendable {
             )
         ]
 
+        let l1Cache: UInt64 = 384 * 1_024
+        let l2Cache: UInt64 = 16 * 1_048_576
+        let l3Cache: UInt64 = 24 * 1_048_576
+        let uptime: TimeInterval = 218_795
+
         let cpu = CPUMetrics(
             brandString: "Apple M3 Pro",
             totalUsagePercent: 24.2,
@@ -213,13 +218,13 @@ public final class MockMetricsProvider: SystemMetricsProviding, Sendable {
             physicalCores: 6,
             logicalCores: 6,
             virtualizationEnabled: true,
-            l1CacheBytes: 384 * 1024,
-            l2CacheBytes: 16 * 1_048_576,
-            l3CacheBytes: 24 * 1_048_576,
+            l1CacheBytes: l1Cache,
+            l2CacheBytes: l2Cache,
+            l3CacheBytes: l3Cache,
             processCount: 8,
             threadCount: 166,
             handleOrPortCount: 2_229,
-            uptimeSeconds: 2 * 86_400 + 12 * 3_600 + 46 * 60 + 35
+            uptimeSeconds: uptime
         )
 
         let memory = MemoryMetrics(
