@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Task-Manager</title>
+    <organization>com.maik</organization>
+    <domains enable_anyone="true" enable_currentUserHome="true" enable_localSystem="true"/>
+    <options customize="never" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="default">
+            <line choice="com.maik.taskmanager.pkg"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="com.maik.taskmanager.pkg" visible="false">
+        <pkg-ref id="com.maik.taskmanager"/>
+    </choice>
+    <pkg-ref id="com.maik.taskmanager" version="1.0.0" onConclusion="none">Task-Manager-Component.pkg</pkg-ref>
+</installer-gui-script>

@@ -1,0 +1,64 @@
+name: Release
+
+# Wird durch einen Versions-Tag ausgelöst, z. B. v1.0.0
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Installer bauen und veröffentlichen
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version aus Tag ermitteln
+        id: version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Version in Info.plist eintragen
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ steps.version.outputs.version }}" Config/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" Config/Info.plist
+
+      - name: Tests ausführen
+        run: swift test --disable-sandbox
+
+      - name: Installer (.pkg) und Disk-Image (.dmg) bauen
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bash scripts/build_installer.sh
+
+      - name: Prüfsummen erzeugen
+        working-directory: dist
+        run: shasum -a 256 *.pkg *.dmg > SHA256SUMS.txt
+
+      - name: Release-Notizen aus CHANGELOG.md extrahieren
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" {found=1; next}
+            found && /^## \[/ {exit}
+            found {print}
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "Task-Manager $VERSION" > release-notes.md
+          fi
+
+      - name: GitHub-Release erstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Task-Manager ${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          files: |
+            dist/Task-Manager-${{ steps.version.outputs.version }}.pkg
+            dist/Task-Manager-${{ steps.version.outputs.version }}.dmg
+            dist/SHA256SUMS.txt
