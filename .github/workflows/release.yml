@@ -12,14 +12,14 @@ permissions:
 jobs:
   release:
     name: Installer bauen und veröffentlichen
-    runs-on: macos-14
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
-      - name: Neueste Xcode-16-Version wählen (Swift 6)
+      - name: Neueste stabile Xcode-Version wählen (Swift 6)
         run: |
-          XCODE="$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          XCODE="$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
           echo "Verwende $XCODE"
           sudo xcode-select -s "$XCODE"
 
