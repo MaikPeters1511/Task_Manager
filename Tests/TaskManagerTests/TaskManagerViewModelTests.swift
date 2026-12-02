@@ -40,10 +40,13 @@ struct TaskManagerViewModelTests {
         #expect(viewModel.gpuHistory.samples.last == 16.0)
 
         #expect(!viewModel.appHistory.isEmpty)
-        #expect(viewModel.appHistory.contains(where: { $0.name == "Firefox" }))
+        let found1 = viewModel.appHistory.contains(where: { $0.name == "Firefox" })
+        #expect(found1)
 
         #expect(!viewModel.userSessions.isEmpty)
-        #expect(viewModel.userSessions.contains(where: { $0.uid == 501 && $0.username == "maik" }))
+        let maikSession = viewModel.userSessions.first(where: { $0.username == "maik" })
+        #expect(maikSession != nil)
+        #expect(maikSession?.uid == 501)
     }
 
     @Test("Splits app and background categories and flattens parent/child rows in Details")
@@ -55,12 +58,15 @@ struct TaskManagerViewModelTests {
         await viewModel.refreshOnce()
 
         #expect(viewModel.appProcesses.count == 2)
-        #expect(viewModel.appProcesses.allSatisfy { $0.category == .app })
+        let all3 = viewModel.appProcesses.allSatisfy { $0.category == .app }
+        #expect(all3)
         #expect(viewModel.appProcesses.map(\.name).sorted() == ["Firefox", "Task-Manager"])
 
         #expect(!viewModel.backgroundProcesses.isEmpty)
-        #expect(viewModel.backgroundProcesses.allSatisfy { $0.category != .app })
-        #expect(viewModel.backgroundProcesses.contains(where: { $0.name == "Acrobat Update Service" }))
+        let all4 = viewModel.backgroundProcesses.allSatisfy { $0.category != .app }
+        #expect(all4)
+        let found5 = viewModel.backgroundProcesses.contains(where: { $0.name == "Acrobat Update Service" })
+        #expect(found5)
 
         let flat = viewModel.allFlatDetailsProcesses
         let flatNamesByPID: [Int: String] = Dictionary(
@@ -93,7 +99,8 @@ struct TaskManagerViewModelTests {
 
         viewModel.searchQuery = "gpu helper"
         #expect(viewModel.appProcesses.map(\.name) == ["Firefox"])
-        #expect(viewModel.allFlatDetailsProcesses.contains(where: { $0.pid == 2102 }))
+        let found6 = viewModel.allFlatDetailsProcesses.contains(where: { $0.pid == 2102 })
+        #expect(found6)
     }
 
     @Test("Toggles sort direction and defaults metric columns to descending and name to ascending")
