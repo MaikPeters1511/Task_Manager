@@ -4,31 +4,38 @@ import TaskManagerCore
 @main
 @MainActor
 struct TaskManagerApp: App {
-    @State private var viewModel = TaskManagerViewModel(
-        metricsProvider: LiveMacSystemMetricsProvider(),
-        processController: LiveMacProcessController()
-    )
+    @State private var viewModel: TaskManagerViewModel
     @State private var uiCoordinator = WorkspaceUICoordinator()
 
     init() {
+        let vm = TaskManagerViewModel(
+            metricsProvider: LiveMacSystemMetricsProvider(),
+            processController: LiveMacProcessController(),
+            userDefaults: .standard
+        )
         #if SCREENSHOT_EXPORT
         let args = CommandLine.arguments
         if let idx = args.firstIndex(of: "--export-screenshots"), idx + 1 < args.count {
             let outputDirectory = args[idx + 1]
+            _viewModel = State(initialValue: vm)
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))
                 await ScreenshotExporter.run(outputDirectory: outputDirectory)
-                NSApplication.shared.terminate(nil)
+                Darwin.exit(0)
             }
+            return
         }
         #endif
+        vm.startLiveMonitoring()
+        _viewModel = State(initialValue: vm)
     }
 
     var body: some Scene {
-        WindowGroup("Task-Manager", id: "main-workspace") {
+        WindowGroup(viewModel.tr("Task-Manager", "Task Manager"), id: "main-workspace") {
             RootWorkspaceView()
                 .environment(viewModel)
                 .environment(uiCoordinator)
+                .environment(\.locale, viewModel.language.locale)
         }
         .defaultSize(width: 1120, height: 740)
         .windowResizability(.contentMinSize)
@@ -42,12 +49,16 @@ struct TaskManagerApp: App {
         Settings {
             SettingsPageView()
                 .environment(viewModel)
-                .frame(minWidth: 580, minHeight: 460)
+                .environment(\.locale, viewModel.language.locale)
+                .frame(minWidth: 580, minHeight: 480)
         }
 
-        MenuBarExtra("Task-Manager", systemImage: "waveform.path.ecg.rectangle") {
+        MenuBarExtra(isInserted: $viewModel.isMenuBarInserted) {
             MenuBarSummaryView()
                 .environment(viewModel)
+                .environment(\.locale, viewModel.language.locale)
+        } label: {
+            MenuBarStatusLabelView(readout: viewModel.menuBarTelemetry)
         }
         .menuBarExtraStyle(.window)
     }
@@ -60,20 +71,22 @@ struct TaskManagerMenuCommands: Commands {
     let uiCoordinator: WorkspaceUICoordinator
 
     var body: some Commands {
+        let lang = viewModel.language
+
         CommandGroup(replacing: .newItem) {
-            Button("Neuen Task ausführen…") {
+            Button(viewModel.tr("Neuen Task ausführen…", "Run New Task…")) {
                 viewModel.isNewTaskSheetPresented = true
             }
             .keyboardShortcut("n", modifiers: .command)
         }
 
-        CommandMenu("Task-Manager") {
-            Button("Prozesse & Dienste suchen") {
+        CommandMenu(viewModel.tr("Task-Manager", "Task Manager")) {
+            Button(viewModel.tr("Prozesse & Dienste suchen", "Search Processes & Services")) {
                 uiCoordinator.requestSearchFocus()
             }
             .keyboardShortcut("f", modifiers: .command)
 
-            Button("Jetzt aktualisieren") {
+            Button(viewModel.tr("Jetzt aktualisieren", "Refresh Now")) {
                 Task {
                     await viewModel.refreshOnce()
                 }
@@ -82,7 +95,7 @@ struct TaskManagerMenuCommands: Commands {
 
             Divider()
 
-            Button("Effizienzmodus umschalten") {
+            Button(viewModel.tr("Effizienzmodus umschalten", "Toggle Efficiency Mode")) {
                 Task {
                     await viewModel.toggleEfficiencyModeForSelectedTask()
                 }
@@ -90,7 +103,7 @@ struct TaskManagerMenuCommands: Commands {
             .keyboardShortcut("e", modifiers: .command)
             .disabled(viewModel.selectedPID == nil)
 
-            Button("Ausgewählten Task beenden") {
+            Button(viewModel.tr("Ausgewählten Task beenden", "End Selected Task")) {
                 Task {
                     await viewModel.endSelectedTask(force: false)
                 }
@@ -99,57 +112,63 @@ struct TaskManagerMenuCommands: Commands {
 
             Divider()
 
-            Picker("Aktualisierungsgeschwindigkeit", selection: $viewModel.updateSpeed) {
+            Picker(viewModel.tr("Aktualisierungsgeschwindigkeit", "Update Speed"), selection: $viewModel.updateSpeed) {
                 ForEach(UpdateSpeed.allCases) { speed in
-                    Text(speed.titleDE).tag(speed)
+                    Text(speed.title(in: lang)).tag(speed)
+                }
+            }
+
+            Picker(viewModel.tr("Sprache", "Language"), selection: $viewModel.language) {
+                ForEach(AppLanguage.allCases) { option in
+                    Text(option.displayName).tag(option)
                 }
             }
         }
 
-        CommandMenu("Navigation") {
-            Button("Prozesse") {
+        CommandMenu(viewModel.tr("Navigation", "Navigation")) {
+            Button(SidebarSection.processes.title(in: lang)) {
                 viewModel.selectedSection = .processes
             }
             .keyboardShortcut("1", modifiers: .command)
 
-            Button("Leistung") {
+            Button(SidebarSection.performance.title(in: lang)) {
                 viewModel.selectedSection = .performance
             }
             .keyboardShortcut("2", modifiers: .command)
 
-            Button("App-Verlauf") {
+            Button(SidebarSection.appHistory.title(in: lang)) {
                 viewModel.selectedSection = .appHistory
             }
             .keyboardShortcut("3", modifiers: .command)
 
-            Button("Autostart von Apps") {
+            Button(SidebarSection.startupApps.title(in: lang)) {
                 viewModel.selectedSection = .startupApps
             }
             .keyboardShortcut("4", modifiers: .command)
 
-            Button("Benutzer") {
+            Button(SidebarSection.users.title(in: lang)) {
                 viewModel.selectedSection = .users
             }
             .keyboardShortcut("5", modifiers: .command)
 
-            Button("Details") {
+            Button(SidebarSection.details.title(in: lang)) {
                 viewModel.selectedSection = .details
             }
             .keyboardShortcut("6", modifiers: .command)
 
-            Button("Dienste") {
+            Button(SidebarSection.services.title(in: lang)) {
                 viewModel.selectedSection = .services
             }
             .keyboardShortcut("7", modifiers: .command)
 
-            Button("Einstellungen") {
+            Button(SidebarSection.settings.title(in: lang)) {
                 viewModel.selectedSection = .settings
             }
             .keyboardShortcut("8", modifiers: .command)
 
             Divider()
 
-            Button("Seitenleiste ein-/ausblenden") {
+            Button(viewModel.tr("Seitenleiste ein-/ausblenden", "Toggle Sidebar")) {
                 viewModel.isSidebarExpanded.toggle()
             }
             .keyboardShortcut("s", modifiers: [.command, .control])

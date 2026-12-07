@@ -21,6 +21,7 @@ struct ProcessesPageView: View {
 
     var body: some View {
         @Bindable var bindableVM = viewModel
+        let lang = viewModel.language
 
         VStack(spacing: 0) {
             ProcessesSubheaderBar()
@@ -39,12 +40,13 @@ struct ProcessesPageView: View {
                     LazyVStack(spacing: 0) {
                         if !viewModel.appProcesses.isEmpty {
                             ProcessSectionHeaderRow(
-                                title: "Apps (\(viewModel.appProcesses.count))"
+                                title: "\(ProcessCategory.app.sectionTitle(in: lang)) (\(viewModel.appProcesses.count))"
                             )
 
                             ForEach(viewModel.appProcesses) { row in
                                 ProcessTableRowView(
                                     row: row,
+                                    language: lang,
                                     isChild: false,
                                     isExpanded: viewModel.expandedGroupPIDs.contains(row.pid),
                                     isSelected: viewModel.selectedPID == row.pid,
@@ -72,6 +74,7 @@ struct ProcessesPageView: View {
                                     ForEach(row.children) { child in
                                         ProcessTableRowView(
                                             row: child,
+                                            language: lang,
                                             isChild: true,
                                             isExpanded: false,
                                             isSelected: viewModel.selectedPID == child.pid,
@@ -95,12 +98,13 @@ struct ProcessesPageView: View {
 
                         if !viewModel.backgroundProcesses.isEmpty {
                             ProcessSectionHeaderRow(
-                                title: "Hintergrundprozesse (\(viewModel.backgroundProcesses.count))"
+                                title: "\(ProcessCategory.background.sectionTitle(in: lang)) (\(viewModel.backgroundProcesses.count))"
                             )
 
                             ForEach(viewModel.backgroundProcesses) { row in
                                 ProcessTableRowView(
                                     row: row,
+                                    language: lang,
                                     isChild: false,
                                     isExpanded: viewModel.expandedGroupPIDs.contains(row.pid),
                                     isSelected: viewModel.selectedPID == row.pid,
@@ -148,29 +152,34 @@ struct ProcessesPageView: View {
         let trimmed = viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
             ContentUnavailableView(
-                "Keine Prozesse gefunden",
+                viewModel.tr("Keine Prozesse gefunden", "No processes found"),
                 systemImage: "magnifyingglass",
-                description: Text("Keine laufenden Apps oder Hintergrundprozesse entsprechen „\(trimmed)“.")
+                description: Text(
+                    viewModel.tr(
+                        "Keine laufenden Apps oder Hintergrundprozesse entsprechen „\(trimmed)“.",
+                        "No running apps or background processes match \"\(trimmed)\"."
+                    )
+                )
             )
         } else {
             ContentUnavailableView(
-                "Prozesse werden geladen",
+                viewModel.tr("Prozesse werden geladen", "Loading processes"),
                 systemImage: "square.grid.2x2",
-                description: Text("Systemmetriken werden erfasst…")
+                description: Text(viewModel.tr("Systemmetriken werden erfasst…", "Collecting system metrics…"))
             )
         }
     }
 
     @ViewBuilder
     private func processContextMenu(for row: ProcessRow) -> some View {
-        Button("Task beenden", systemImage: "nosign") {
+        Button(viewModel.tr("Task beenden", "End task"), systemImage: "nosign") {
             viewModel.selectedPID = row.pid
             Task {
                 await viewModel.endSelectedTask(force: false)
             }
         }
 
-        Button("Task sofort beenden", systemImage: "xmark.octagon") {
+        Button(viewModel.tr("Task sofort beenden", "Force quit task"), systemImage: "xmark.octagon") {
             viewModel.selectedPID = row.pid
             Task {
                 await viewModel.endSelectedTask(force: true)
@@ -178,7 +187,9 @@ struct ProcessesPageView: View {
         }
 
         Button(
-            row.status == .efficiencyMode ? "Effizienzmodus deaktivieren" : "Effizienzmodus",
+            row.status == .efficiencyMode
+                ? viewModel.tr("Effizienzmodus deaktivieren", "Disable efficiency mode")
+                : viewModel.tr("Effizienzmodus", "Efficiency mode"),
             systemImage: "leaf"
         ) {
             viewModel.selectedPID = row.pid
@@ -189,12 +200,12 @@ struct ProcessesPageView: View {
 
         Divider()
 
-        Button("Im Finder zeigen", systemImage: "folder") {
+        Button(viewModel.tr("Im Finder zeigen", "Show in Finder"), systemImage: "folder") {
             revealInFinder(path: row.executablePath)
         }
         .disabled(row.executablePath.isEmpty)
 
-        Button("Zu Details wechseln", systemImage: "list.bullet.rectangle") {
+        Button(viewModel.tr("Zu Details wechseln", "Go to details"), systemImage: "list.bullet.rectangle") {
             viewModel.selectedPID = row.pid
             viewModel.selectedSection = .details
         }
@@ -215,17 +226,19 @@ private struct ProcessesSubheaderBar: View {
 
     var body: some View {
         @Bindable var bindableVM = viewModel
+        let lang = viewModel.language
         let selectedProc = viewModel.selectedProcess
         let isEfficiencyActive = (selectedProc?.status == .efficiencyMode)
+        let moreOptionsTitle = viewModel.tr("Weitere Optionen", "More options")
 
         HStack(spacing: 10) {
-            Text("Prozesse")
+            Text(SidebarSection.processes.title(in: lang))
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.primary)
 
             Spacer(minLength: 12)
 
-            Button("Neuen Task ausführen", systemImage: "plus.square.on.square") {
+            Button(viewModel.tr("Neuen Task ausführen", "Run new task"), systemImage: "plus.square.on.square") {
                 viewModel.isNewTaskSheetPresented = true
             }
             .buttonStyle(.borderless)
@@ -236,12 +249,12 @@ private struct ProcessesSubheaderBar: View {
                 RoundedRectangle(cornerRadius: 5)
                     .fill(Color.primary.opacity(0.04))
             )
-            .help("Neuen Task ausführen (⌘N)")
+            .help(viewModel.tr("Neuen Task ausführen (⌘N)", "Run new task (⌘N)"))
 
             Divider()
                 .frame(height: 18)
 
-            Button("Task beenden", systemImage: "nosign") {
+            Button(viewModel.tr("Task beenden", "End task"), systemImage: "nosign") {
                 Task {
                     await viewModel.endSelectedTask(force: false)
                 }
@@ -250,9 +263,9 @@ private struct ProcessesSubheaderBar: View {
             .disabled(viewModel.selectedPID == nil)
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            .help("Ausgewählten Prozess beenden")
+            .help(viewModel.tr("Ausgewählten Prozess beenden", "End selected process"))
 
-            Button("Effizienzmodus", systemImage: "leaf") {
+            Button(viewModel.tr("Effizienzmodus", "Efficiency mode"), systemImage: "leaf") {
                 Task {
                     await viewModel.toggleEfficiencyModeForSelectedTask()
                 }
@@ -266,10 +279,10 @@ private struct ProcessesSubheaderBar: View {
                 RoundedRectangle(cornerRadius: 5)
                     .fill(isEfficiencyActive ? Color.green.opacity(0.12) : Color.clear)
             )
-            .help("Effizienzmodus für ausgewählten Prozess umschalten (⌘E)")
+            .help(viewModel.tr("Effizienzmodus für ausgewählten Prozess umschalten (⌘E)", "Toggle efficiency mode for selected process (⌘E)"))
 
-            Menu("Weitere Optionen", systemImage: "ellipsis") {
-                Button("Jetzt aktualisieren", systemImage: "arrow.clockwise") {
+            Menu(moreOptionsTitle, systemImage: "ellipsis") {
+                Button(viewModel.tr("Jetzt aktualisieren", "Refresh now"), systemImage: "arrow.clockwise") {
                     Task {
                         await viewModel.refreshOnce()
                     }
@@ -277,21 +290,21 @@ private struct ProcessesSubheaderBar: View {
 
                 Divider()
 
-                Button("Alle Gruppen erweitern", systemImage: "arrow.up.left.and.arrow.down.right") {
+                Button(viewModel.tr("Alle Gruppen erweitern", "Expand all groups"), systemImage: "arrow.up.left.and.arrow.down.right") {
                     for app in viewModel.appProcesses where !app.children.isEmpty {
                         viewModel.expandedGroupPIDs.insert(app.pid)
                     }
                 }
 
-                Button("Alle Gruppen reduzieren", systemImage: "arrow.down.right.and.arrow.up.left") {
+                Button(viewModel.tr("Alle Gruppen reduzieren", "Collapse all groups"), systemImage: "arrow.down.right.and.arrow.up.left") {
                     viewModel.expandedGroupPIDs.removeAll()
                 }
 
                 Divider()
 
-                Picker("Aktualisierungsgeschwindigkeit", selection: $bindableVM.updateSpeed) {
+                Picker(viewModel.tr("Aktualisierungsgeschwindigkeit", "Update speed"), selection: $bindableVM.updateSpeed) {
                     ForEach(UpdateSpeed.allCases) { speed in
-                        Text(speed.titleDE).tag(speed)
+                        Text(speed.title(in: lang)).tag(speed)
                     }
                 }
             }
@@ -299,8 +312,8 @@ private struct ProcessesSubheaderBar: View {
             .menuIndicator(.hidden)
             .buttonStyle(.borderless)
             .frame(width: 28, height: 28)
-            .help("Weitere Optionen")
-            .accessibilityLabel("Weitere Optionen")
+            .help(moreOptionsTitle)
+            .accessibilityLabel(moreOptionsTitle)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
@@ -316,10 +329,12 @@ private struct ProcessesColumnHeaderBar: View {
 
     var body: some View {
         let snapshot = viewModel.latestSnapshot
+        let lang = viewModel.language
 
         HStack(spacing: 0) {
             SortableTextHeaderCell(
                 title: "Name",
+                language: lang,
                 column: .name,
                 activeColumn: viewModel.sortColumn,
                 ascending: viewModel.sortAscending,
@@ -331,6 +346,7 @@ private struct ProcessesColumnHeaderBar: View {
 
             SortableTextHeaderCell(
                 title: "Status",
+                language: lang,
                 column: .status,
                 activeColumn: viewModel.sortColumn,
                 ascending: viewModel.sortAscending,
@@ -341,8 +357,9 @@ private struct ProcessesColumnHeaderBar: View {
             headerVerticalDivider
 
             SortableMetricHeaderCell(
-                summaryText: GermanMetricFormatter.percent(snapshot.cpu.totalUsagePercent),
+                summaryText: GermanMetricFormatter.percent(snapshot.cpu.totalUsagePercent, language: lang),
                 title: "CPU",
+                language: lang,
                 column: .cpu,
                 activeColumn: viewModel.sortColumn,
                 ascending: viewModel.sortAscending,
@@ -353,8 +370,9 @@ private struct ProcessesColumnHeaderBar: View {
             headerVerticalDivider
 
             SortableMetricHeaderCell(
-                summaryText: GermanMetricFormatter.percent(snapshot.memory.usagePercent),
-                title: "Arbeitsspeicher",
+                summaryText: GermanMetricFormatter.percent(snapshot.memory.usagePercent, language: lang),
+                title: viewModel.tr("Arbeitsspeicher", "Memory"),
+                language: lang,
                 column: .memory,
                 activeColumn: viewModel.sortColumn,
                 ascending: viewModel.sortAscending,
@@ -365,8 +383,9 @@ private struct ProcessesColumnHeaderBar: View {
             headerVerticalDivider
 
             SortableMetricHeaderCell(
-                summaryText: GermanMetricFormatter.percent(snapshot.disk.activePercent),
-                title: "Datenträger",
+                summaryText: GermanMetricFormatter.percent(snapshot.disk.activePercent, language: lang),
+                title: viewModel.tr("Datenträger", "Disk"),
+                language: lang,
                 column: .disk,
                 activeColumn: viewModel.sortColumn,
                 ascending: viewModel.sortAscending,
@@ -377,8 +396,9 @@ private struct ProcessesColumnHeaderBar: View {
             headerVerticalDivider
 
             SortableMetricHeaderCell(
-                summaryText: GermanMetricFormatter.percent(snapshot.network.utilizationPercent),
-                title: "Netzwerk",
+                summaryText: GermanMetricFormatter.percent(snapshot.network.utilizationPercent, language: lang),
+                title: viewModel.tr("Netzwerk", "Network"),
+                language: lang,
                 column: .network,
                 activeColumn: viewModel.sortColumn,
                 ascending: viewModel.sortAscending,
@@ -400,6 +420,7 @@ private struct ProcessesColumnHeaderBar: View {
 @MainActor
 private struct SortableTextHeaderCell: View {
     let title: String
+    let language: AppLanguage
     let column: ProcessSortColumn
     let activeColumn: ProcessSortColumn
     let ascending: Bool
@@ -447,7 +468,7 @@ private struct SortableTextHeaderCell: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .accessibilityLabel("\(title), sortieren")
+        .accessibilityLabel(language.text("\(title), sortieren", "\(title), sort"))
     }
 
     private var cellBackground: Color {
@@ -465,6 +486,7 @@ private struct SortableTextHeaderCell: View {
 private struct SortableMetricHeaderCell: View {
     let summaryText: String
     let title: String
+    let language: AppLanguage
     let column: ProcessSortColumn
     let activeColumn: ProcessSortColumn
     let ascending: Bool
@@ -513,8 +535,8 @@ private struct SortableMetricHeaderCell: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help("\(title): \(summaryText) — Klicken zum Sortieren")
-        .accessibilityLabel("\(title), \(summaryText), sortieren")
+        .help(language.text("\(title): \(summaryText) — Klicken zum Sortieren", "\(title): \(summaryText) — Click to sort"))
+        .accessibilityLabel(language.text("\(title), \(summaryText), sortieren", "\(title), \(summaryText), sort"))
     }
 
     private var cellBackground: Color {
@@ -569,6 +591,7 @@ private struct ProcessSectionHeaderRow: View {
 @MainActor
 private struct ProcessTableRowView: View {
     let row: ProcessRow
+    let language: AppLanguage
     let isChild: Bool
     let isExpanded: Bool
     let isSelected: Bool
@@ -613,8 +636,11 @@ private struct ProcessTableRowView: View {
                     Spacer()
                         .frame(width: 24)
                 } else if !row.children.isEmpty {
+                    let expandLabel = isExpanded
+                        ? language.text("Gruppe reduzieren", "Collapse group")
+                        : language.text("Gruppe erweitern", "Expand group")
                     Button(
-                        isExpanded ? "Gruppe reduzieren" : "Gruppe erweitern",
+                        expandLabel,
                         systemImage: isExpanded ? "chevron.down" : "chevron.right",
                         action: onToggleExpand
                     )
@@ -623,8 +649,12 @@ private struct ProcessTableRowView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .frame(width: 18, height: 18)
-                    .help(isExpanded ? "Unterprozesse ausblenden" : "Unterprozesse einblenden")
-                    .accessibilityLabel(isExpanded ? "Gruppe reduzieren" : "Gruppe erweitern")
+                    .help(
+                        isExpanded
+                            ? language.text("Unterprozesse ausblenden", "Hide child processes")
+                            : language.text("Unterprozesse einblenden", "Show child processes")
+                    )
+                    .accessibilityLabel(expandLabel)
                 } else {
                     Spacer()
                         .frame(width: 18)
@@ -651,13 +681,14 @@ private struct ProcessTableRowView: View {
             HStack(spacing: 4) {
                 Spacer(minLength: 0)
                 if row.status == .efficiencyMode {
+                    let effActive = language.text("Effizienzmodus aktiv", "Efficiency mode active")
                     Image(systemName: "leaf.fill")
                         .font(.system(size: 12))
                         .foregroundStyle(.green)
-                        .help("Effizienzmodus aktiv")
-                        .accessibilityLabel("Effizienzmodus aktiv")
+                        .help(effActive)
+                        .accessibilityLabel(effActive)
                 } else if row.status == .suspended {
-                    Text("Angehalten")
+                    Text(ProcessStatus.suspended.label(in: language))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -671,7 +702,7 @@ private struct ProcessTableRowView: View {
 
             // 3. CPU Heatmap Cell
             metricHeatmapCell(
-                text: GermanMetricFormatter.adaptiveCPUPercent(row.cpuPercent),
+                text: GermanMetricFormatter.adaptiveCPUPercent(row.cpuPercent, language: language),
                 intensity: cpuHeatIntensity,
                 width: ProcessColumnLayout.cpuWidth
             )
@@ -680,7 +711,7 @@ private struct ProcessTableRowView: View {
 
             // 4. Memory Heatmap Cell
             metricHeatmapCell(
-                text: GermanMetricFormatter.memoryMB(row.memoryBytes),
+                text: GermanMetricFormatter.memoryMB(row.memoryBytes, language: language),
                 intensity: memoryHeatIntensity,
                 width: ProcessColumnLayout.memoryWidth
             )
@@ -689,7 +720,7 @@ private struct ProcessTableRowView: View {
 
             // 5. Disk Heatmap Cell
             metricHeatmapCell(
-                text: GermanMetricFormatter.diskThroughput(row.diskBytesPerSec),
+                text: GermanMetricFormatter.diskThroughput(row.diskBytesPerSec, language: language),
                 intensity: diskHeatIntensity,
                 width: ProcessColumnLayout.diskWidth
             )
@@ -698,7 +729,7 @@ private struct ProcessTableRowView: View {
 
             // 6. Network Heatmap Cell
             metricHeatmapCell(
-                text: GermanMetricFormatter.networkThroughput(row.networkBitsPerSec),
+                text: GermanMetricFormatter.networkThroughput(row.networkBitsPerSec, language: language),
                 intensity: networkHeatIntensity,
                 width: ProcessColumnLayout.networkWidth
             )

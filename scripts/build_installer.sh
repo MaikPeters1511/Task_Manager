@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.1.0}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_DIR="$ROOT_DIR/build/Task-Manager.app"
 

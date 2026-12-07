@@ -1,6 +1,36 @@
 import Foundation
 import Observation
 
+// MARK: - Language & Localization
+
+public enum AppLanguage: String, CaseIterable, Identifiable, Sendable, Codable {
+    case german = "de"
+    case english = "en"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .german: return "Deutsch"
+        case .english: return "English"
+        }
+    }
+
+    public var locale: Locale {
+        switch self {
+        case .german: return Locale(identifier: "de_DE")
+        case .english: return Locale(identifier: "en_US")
+        }
+    }
+
+    public func text(_ german: String, _ english: String) -> String {
+        switch self {
+        case .german: return german
+        case .english: return english
+        }
+    }
+}
+
 // MARK: - Navigation & Settings
 
 public enum SidebarSection: String, CaseIterable, Identifiable, Sendable, Codable {
@@ -16,15 +46,19 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Sendable, Codabl
     public var id: String { rawValue }
 
     public var titleDE: String {
+        title(in: .german)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
-        case .processes: return "Prozesse"
-        case .performance: return "Leistung"
-        case .appHistory: return "App-Verlauf"
-        case .startupApps: return "Autostart von Apps"
-        case .users: return "Benutzer"
+        case .processes: return language.text("Prozesse", "Processes")
+        case .performance: return language.text("Leistung", "Performance")
+        case .appHistory: return language.text("App-Verlauf", "App history")
+        case .startupApps: return language.text("Autostart von Apps", "Startup apps")
+        case .users: return language.text("Benutzer", "Users")
         case .details: return "Details"
-        case .services: return "Dienste"
-        case .settings: return "Einstellungen"
+        case .services: return language.text("Dienste", "Services")
+        case .settings: return language.text("Einstellungen", "Settings")
         }
     }
 
@@ -55,11 +89,15 @@ public enum UpdateSpeed: String, CaseIterable, Identifiable, Sendable, Codable {
     public var id: String { rawValue }
 
     public var titleDE: String {
+        title(in: .german)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
-        case .high: return "Hoch (0,5 s)"
-        case .normal: return "Normal (1,0 s)"
-        case .low: return "Niedrig (2,5 s)"
-        case .paused: return "Angehalten"
+        case .high: return language.text("Hoch (0,5 s)", "High (0.5 s)")
+        case .normal: return language.text("Normal (1,0 s)", "Normal (1.0 s)")
+        case .low: return language.text("Niedrig (2,5 s)", "Low (2.5 s)")
+        case .paused: return language.text("Angehalten", "Paused")
         }
     }
 
@@ -80,9 +118,13 @@ public enum CPUGraphMode: String, CaseIterable, Identifiable, Sendable, Codable 
     public var id: String { rawValue }
 
     public var titleDE: String {
+        title(in: .german)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
-        case .overall: return "Gesamtauslastung"
-        case .logicalProcessors: return "Logische Prozessoren"
+        case .overall: return language.text("Gesamtauslastung", "Overall utilization")
+        case .logicalProcessors: return language.text("Logische Prozessoren", "Logical processors")
         }
     }
 }
@@ -95,11 +137,71 @@ public enum AppAppearancePreference: String, CaseIterable, Identifiable, Sendabl
     public var id: String { rawValue }
 
     public var titleDE: String {
+        title(in: .german)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
-        case .system: return "Systemeinstellung verwenden"
-        case .light: return "Hell"
-        case .dark: return "Dunkel"
+        case .system: return language.text("Systemeinstellung verwenden", "Use system setting")
+        case .light: return language.text("Hell", "Light")
+        case .dark: return language.text("Dunkel", "Dark")
         }
+    }
+}
+
+public enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable, Codable {
+    case cpuAndMemory
+    case cpuMemoryAndNetwork
+    case cpuOnly
+    case iconOnly
+
+    public var id: String { rawValue }
+
+    public func title(in language: AppLanguage) -> String {
+        switch self {
+        case .cpuAndMemory:
+            return language.text("CPU & Arbeitsspeicher", "CPU & Memory")
+        case .cpuMemoryAndNetwork:
+            return language.text("CPU, RAM & Netzwerk", "CPU, RAM & Network")
+        case .cpuOnly:
+            return language.text("Nur CPU", "CPU only")
+        case .iconOnly:
+            return language.text("Nur Symbol", "Icon only")
+        }
+    }
+}
+
+public struct MenuBarTelemetryReadout: Sendable, Equatable {
+    public let mode: MenuBarDisplayMode
+    public let showMetrics: Bool
+    public let cpuFraction: Double
+    public let memoryFraction: Double
+    public let primaryLine: String?
+    public let secondaryLine: String?
+    public let networkDownLine: String?
+    public let networkUpLine: String?
+    public let accessibilitySummary: String
+
+    public init(
+        mode: MenuBarDisplayMode,
+        showMetrics: Bool,
+        cpuFraction: Double,
+        memoryFraction: Double,
+        primaryLine: String?,
+        secondaryLine: String?,
+        networkDownLine: String?,
+        networkUpLine: String?,
+        accessibilitySummary: String
+    ) {
+        self.mode = mode
+        self.showMetrics = showMetrics
+        self.cpuFraction = cpuFraction
+        self.memoryFraction = memoryFraction
+        self.primaryLine = primaryLine
+        self.secondaryLine = secondaryLine
+        self.networkDownLine = networkDownLine
+        self.networkUpLine = networkUpLine
+        self.accessibilitySummary = accessibilitySummary
     }
 }
 
@@ -123,10 +225,14 @@ public enum ProcessCategory: String, Sendable, Codable, Comparable {
     }
 
     public var sectionTitleDE: String {
+        sectionTitle(in: .german)
+    }
+
+    public func sectionTitle(in language: AppLanguage) -> String {
         switch self {
         case .app: return "Apps"
-        case .background: return "Hintergrundprozesse"
-        case .system: return "Systemprozesse"
+        case .background: return language.text("Hintergrundprozesse", "Background processes")
+        case .system: return language.text("Systemprozesse", "System processes")
         }
     }
 }
@@ -137,10 +243,14 @@ public enum ProcessStatus: String, Sendable, Codable, Equatable {
     case suspended
 
     public var labelDE: String {
+        label(in: .german)
+    }
+
+    public func label(in language: AppLanguage) -> String {
         switch self {
         case .running: return ""
-        case .efficiencyMode: return "Effizienzmodus"
-        case .suspended: return "Angehalten"
+        case .efficiencyMode: return language.text("Effizienzmodus", "Efficiency mode")
+        case .suspended: return language.text("Angehalten", "Suspended")
         }
     }
 
@@ -240,11 +350,15 @@ public enum PerformanceResource: String, CaseIterable, Identifiable, Sendable, C
     public var id: String { rawValue }
 
     public var titleDE: String {
+        title(in: .german)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
         case .cpu: return "CPU"
-        case .memory: return "Arbeitsspeicher"
-        case .disk: return "Datenträger 0"
-        case .network: return "Netzwerk"
+        case .memory: return language.text("Arbeitsspeicher", "Memory")
+        case .disk: return language.text("Datenträger 0", "Disk 0")
+        case .network: return language.text("Netzwerk", "Network")
         case .gpu: return "GPU 0"
         }
     }
@@ -459,6 +573,15 @@ public enum StartupImpact: String, Sendable, Codable {
     case medium = "Mittel"
     case low = "Niedrig"
     case none = "Keine Auswirkung"
+
+    public func title(in language: AppLanguage) -> String {
+        switch self {
+        case .high: return language.text("Hoch", "High")
+        case .medium: return language.text("Mittel", "Medium")
+        case .low: return language.text("Niedrig", "Low")
+        case .none: return language.text("Keine Auswirkung", "None")
+        }
+    }
 }
 
 public struct StartupAppItem: Identifiable, Sendable, Equatable {
@@ -499,6 +622,15 @@ public struct UserSessionSummary: Identifiable, Sendable, Equatable {
         self.memoryBytes = memoryBytes
         self.processCount = processCount
         self.processes = processes
+    }
+
+    public func status(in language: AppLanguage) -> String {
+        guard language == .english else { return statusDE }
+        switch statusDE {
+        case "Aktiv": return "Active"
+        case "Systemdienst": return "System service"
+        default: return statusDE
+        }
     }
 }
 
@@ -579,25 +711,56 @@ public enum TaskSecurityError: Error, LocalizedError, Sendable, Equatable {
     case authenticationTagMismatch
 
     public var errorDescription: String? {
+        localizedMessage(in: .german)
+    }
+
+    public func localizedMessage(in language: AppLanguage) -> String {
         switch self {
         case .emptyTarget:
-            return "Bitte geben Sie den Namen oder Pfad einer App ein."
+            return language.text(
+                "Bitte geben Sie den Namen oder Pfad einer App ein.",
+                "Please enter the name or path of an app."
+            )
         case .unsafeCharactersDetected:
-            return "Der angegebene Pfad enthält nicht erlaubte Sonderzeichen."
+            return language.text(
+                "Der angegebene Pfad enthält nicht erlaubte Sonderzeichen.",
+                "The specified path contains disallowed special characters."
+            )
         case .pathTraversalDetected:
-            return "Relative Pfadnavigation ('..') ist aus Sicherheitsgründen nicht zulässig."
+            return language.text(
+                "Relative Pfadnavigation ('..') ist aus Sicherheitsgründen nicht zulässig.",
+                "Relative path traversal ('..') is disallowed for security reasons."
+            )
         case .disallowedShellExecutable:
-            return "Direkte Shell-Interpreter dürfen über diesen Dialog nicht gestartet werden."
+            return language.text(
+                "Direkte Shell-Interpreter dürfen über diesen Dialog nicht gestartet werden.",
+                "Direct shell interpreters cannot be launched from this dialog."
+            )
         case .targetNotFound:
-            return "Die angegebene Anwendung oder Datei wurde nicht gefunden."
+            return language.text(
+                "Die angegebene Anwendung oder Datei wurde nicht gefunden.",
+                "The specified application or file could not be found."
+            )
         case .protectedSystemProcess(let pid):
-            return "Systemprozess (PID \(pid)) ist geschützt und kann nicht geändert werden."
+            return language.text(
+                "Systemprozess (PID \(pid)) ist geschützt und kann nicht geändert werden.",
+                "System process (PID \(pid)) is protected and cannot be modified."
+            )
         case .unauthorizedProcessOwner(let pid):
-            return "Keine Berechtigung für Prozess (PID \(pid)) eines anderen Systembenutzers."
+            return language.text(
+                "Keine Berechtigung für Prozess (PID \(pid)) eines anderen Systembenutzers.",
+                "Insufficient permissions to modify process (PID \(pid)) owned by another user."
+            )
         case .encryptionFailed:
-            return "Verschlüsselung der Diagnosedaten fehlgeschlagen."
+            return language.text(
+                "Verschlüsselung der Diagnosedaten fehlgeschlagen.",
+                "Failed to encrypt diagnostic data."
+            )
         case .authenticationTagMismatch:
-            return "Integritätsprüfung der verschlüsselten Daten fehlgeschlagen."
+            return language.text(
+                "Integritätsprüfung der verschlüsselten Daten fehlgeschlagen.",
+                "Integrity verification of the encrypted data failed."
+            )
         }
     }
 }
@@ -636,85 +799,112 @@ public enum ResourceHeatmap {
     }
 }
 
-// MARK: - German Windows 11 Formatter (de_DE)
+// MARK: - Bilingual Windows 11 / macOS Formatter (de_DE & en_US)
+
+public typealias MetricFormatter = GermanMetricFormatter
 
 public enum GermanMetricFormatter {
-    private static let germanLocale = Locale(identifier: "de_DE")
-
-    private static func formatDecimal(_ value: Double, minFraction: Int, maxFraction: Int, grouping: Bool = true) -> String {
+    private static func formatDecimal(
+        _ value: Double,
+        minFraction: Int,
+        maxFraction: Int,
+        grouping: Bool = true,
+        language: AppLanguage = .german
+    ) -> String {
         let safe = value.isFinite ? value : 0.0
-        let style = FloatingPointFormatStyle<Double>(locale: germanLocale)
+        let style = FloatingPointFormatStyle<Double>(locale: language.locale)
             .precision(.fractionLength(minFraction...maxFraction))
             .grouping(grouping ? .automatic : .never)
         return safe.formatted(style)
     }
 
-    public static func percent(_ value: Double, fractionDigits: Int = 0) -> String {
+    public static func percent(_ value: Double, fractionDigits: Int = 0, language: AppLanguage = .german) -> String {
         let digits = max(0, fractionDigits)
-        return "\(formatDecimal(value, minFraction: digits, maxFraction: digits, grouping: false))%"
+        return "\(formatDecimal(value, minFraction: digits, maxFraction: digits, grouping: false, language: language))%"
     }
 
-    public static func adaptiveCPUPercent(_ value: Double) -> String {
+    public static func adaptiveCPUPercent(_ value: Double, language: AppLanguage = .german) -> String {
         if value <= 0.04 {
             return "0%"
         } else if value < 10.0 && abs(value.rounded() - value) >= 0.05 {
-            return percent(value, fractionDigits: 1)
+            return percent(value, fractionDigits: 1, language: language)
         } else {
-            return percent(value.rounded(), fractionDigits: 0)
+            return percent(value.rounded(), fractionDigits: 0, language: language)
         }
     }
 
-    public static func memoryMB(_ bytes: UInt64) -> String {
+    public static func memoryMB(_ bytes: UInt64, language: AppLanguage = .german) -> String {
         let mib = Double(bytes) / 1_048_576.0
-        return "\(formatDecimal(mib, minFraction: 1, maxFraction: 1, grouping: true)) MB"
+        return "\(formatDecimal(mib, minFraction: 1, maxFraction: 1, grouping: true, language: language)) MB"
     }
 
-    public static func memoryGB(_ bytes: UInt64, fractionDigits: Int = 1) -> String {
+    public static func memoryGB(_ bytes: UInt64, fractionDigits: Int = 1, language: AppLanguage = .german) -> String {
         let gib = Double(bytes) / 1_073_741_824.0
-        return "\(formatDecimal(gib, minFraction: fractionDigits, maxFraction: fractionDigits, grouping: true)) GB"
+        return "\(formatDecimal(gib, minFraction: fractionDigits, maxFraction: fractionDigits, grouping: true, language: language)) GB"
     }
 
-    public static func memorySummaryGB(usedBytes: UInt64, totalBytes: UInt64) -> String {
+    public static func memorySummaryGB(usedBytes: UInt64, totalBytes: UInt64, language: AppLanguage = .german) -> String {
         let usedGiB = Double(usedBytes) / 1_073_741_824.0
         let totalGiB = Double(max(1, totalBytes)) / 1_073_741_824.0
         let pct = totalBytes > 0 ? Int(((Double(usedBytes) / Double(totalBytes)) * 100.0).rounded()) : 0
-        let usedStr = formatDecimal(usedGiB, minFraction: 1, maxFraction: 1, grouping: true)
-        let totalStr = formatDecimal(totalGiB, minFraction: 1, maxFraction: 1, grouping: true)
+        let usedStr = formatDecimal(usedGiB, minFraction: 1, maxFraction: 1, grouping: true, language: language)
+        let totalStr = formatDecimal(totalGiB, minFraction: 1, maxFraction: 1, grouping: true, language: language)
         return "\(usedStr)/\(totalStr) GB (\(pct)%)"
     }
 
-    public static func diskThroughput(_ bytesPerSec: Double) -> String {
+    public static func diskThroughput(_ bytesPerSec: Double, language: AppLanguage = .german) -> String {
         if bytesPerSec < 51_200 { // < ~0.05 MiB/s displays as 0 MB/s like Windows 11 Task-Manager
             return "0 MB/s"
         }
         let mibPerSec = bytesPerSec / 1_048_576.0
-        return "\(formatDecimal(mibPerSec, minFraction: 1, maxFraction: 1, grouping: true)) MB/s"
+        return "\(formatDecimal(mibPerSec, minFraction: 1, maxFraction: 1, grouping: true, language: language)) MB/s"
     }
 
-    public static func networkThroughput(_ bitsPerSec: Double) -> String {
-        if bitsPerSec < 50_000 { // < 0.05 Mbit/s displays as 0 MBit/s in Prozesse table
-            return "0 MBit/s"
+    public static func networkThroughput(_ bitsPerSec: Double, language: AppLanguage = .german) -> String {
+        let unit = language.text("MBit/s", "Mbps")
+        if bitsPerSec < 50_000 { // < 0.05 Mbit/s displays as 0 MBit/s / 0 Mbps in Prozesse table
+            return "0 \(unit)"
         }
         let mbit = bitsPerSec / 1_000_000.0
-        return "\(formatDecimal(mbit, minFraction: 1, maxFraction: 1, grouping: true)) MBit/s"
+        return "\(formatDecimal(mbit, minFraction: 1, maxFraction: 1, grouping: true, language: language)) \(unit)"
     }
 
-    public static func networkSidebarSummary(sendBitsPerSec: Double, receiveBitsPerSec: Double) -> String {
+    public static func networkKiloRate(_ kbit: Int, language: AppLanguage = .german) -> String {
+        let unit = language.text("KBit/s", "Kbps")
+        return "\(kbit) \(unit)"
+    }
+
+    public static func compactMenuBarNetworkRate(_ bitsPerSec: Double, language: AppLanguage = .german) -> String {
+        let safe = max(0, bitsPerSec.isFinite ? bitsPerSec : 0)
+        if safe >= 950_000 {
+            let mbit = safe / 1_000_000.0
+            let unit = language.text("MBit/s", "Mbps")
+            return "\(formatDecimal(mbit, minFraction: 1, maxFraction: 1, grouping: false, language: language)) \(unit)"
+        }
+        let kbit = Int((safe / 1_000.0).rounded())
+        return networkKiloRate(kbit, language: language)
+    }
+
+    public static func networkSidebarSummary(sendBitsPerSec: Double, receiveBitsPerSec: Double, language: AppLanguage = .german) -> String {
         let sendKbit = sendBitsPerSec / 1_000.0
         let recvKbit = receiveBitsPerSec / 1_000.0
+        let sendPrefix = language.text("Ges.:", "S:")
+        let recvPrefix = language.text("Empf.:", "R:")
         if max(sendKbit, recvKbit) >= 1_000.0 {
-            let sStr = formatDecimal(sendKbit / 1_000.0, minFraction: 1, maxFraction: 1)
-            let rStr = formatDecimal(recvKbit / 1_000.0, minFraction: 1, maxFraction: 1)
-            return "Ges.: \(sStr) Empf.: \(rStr) MBit/s"
+            let sStr = formatDecimal(sendKbit / 1_000.0, minFraction: 1, maxFraction: 1, language: language)
+            let rStr = formatDecimal(recvKbit / 1_000.0, minFraction: 1, maxFraction: 1, language: language)
+            let unit = language.text("MBit/s", "Mbps")
+            return "\(sendPrefix) \(sStr) \(recvPrefix) \(rStr) \(unit)"
         } else {
-            let sStr = sendKbit < 0.5 ? "0" : formatDecimal(sendKbit, minFraction: 1, maxFraction: 1)
-            let rStr = recvKbit < 0.5 ? "0" : formatDecimal(recvKbit, minFraction: 1, maxFraction: 1)
-            return "Ges.: \(sStr) Empf.: \(rStr) KBit/s"
+            let sStr = sendKbit < 0.5 ? "0" : formatDecimal(sendKbit, minFraction: 1, maxFraction: 1, language: language)
+            let rStr = recvKbit < 0.5 ? "0" : formatDecimal(recvKbit, minFraction: 1, maxFraction: 1, language: language)
+            let unit = language.text("KBit/s", "Kbps")
+            return "\(sendPrefix) \(sStr) \(recvPrefix) \(rStr) \(unit)"
         }
     }
 
-    public static func frequencyGHz(_ ghz: Double) -> String {
-        return "\(formatDecimal(ghz, minFraction: 2, maxFraction: 2, grouping: false)) GHz"
+    public static func frequencyGHz(_ ghz: Double, language: AppLanguage = .german) -> String {
+        return "\(formatDecimal(ghz, minFraction: 2, maxFraction: 2, grouping: false, language: language)) GHz"
     }
 
     public static func uptime(_ seconds: TimeInterval) -> String {
@@ -737,11 +927,11 @@ public enum GermanMetricFormatter {
         return String(format: "%02d:%02d:%02d", hours, minutes, secs)
     }
 
-    public static func cacheSize(_ bytes: UInt64) -> String {
-        guard bytes > 0 else { return "Nicht zutreffend" }
+    public static func cacheSize(_ bytes: UInt64, language: AppLanguage = .german) -> String {
+        guard bytes > 0 else { return language.text("Nicht zutreffend", "N/A") }
         if bytes >= 1_048_576 {
             let mb = Double(bytes) / 1_048_576.0
-            return "\(formatDecimal(mb, minFraction: 1, maxFraction: 1, grouping: true)) MB"
+            return "\(formatDecimal(mb, minFraction: 1, maxFraction: 1, grouping: true, language: language)) MB"
         } else {
             let kb = Int((Double(bytes) / 1024.0).rounded())
             return "\(kb) KB"
@@ -754,17 +944,42 @@ public enum GermanMetricFormatter {
 @MainActor
 @Observable
 public final class TaskManagerViewModel {
+    public static let languageDefaultsKey = "TaskManager.appLanguage"
+    public static let menuBarDisplayModeDefaultsKey = "TaskManager.menuBarDisplayMode"
+    public static let menuBarInsertedDefaultsKey = "TaskManager.isMenuBarInserted"
+
     public var selectedSection: SidebarSection = .processes
     public var selectedPerformanceResource: PerformanceResource = .cpu
     public var cpuGraphMode: CPUGraphMode = .overall
     public var appearancePreference: AppAppearancePreference = .system
+    public var language: AppLanguage = .german {
+        didSet {
+            userDefaults?.set(language.rawValue, forKey: Self.languageDefaultsKey)
+        }
+    }
+    public var isMenuBarInserted: Bool = true {
+        didSet {
+            userDefaults?.set(isMenuBarInserted, forKey: Self.menuBarInsertedDefaultsKey)
+        }
+    }
+    public var menuBarDisplayMode: MenuBarDisplayMode = .cpuAndMemory {
+        didSet {
+            userDefaults?.set(menuBarDisplayMode.rawValue, forKey: Self.menuBarDisplayModeDefaultsKey)
+        }
+    }
     public var isSidebarExpanded: Bool = false
     public var searchQuery: String = ""
     public var sortColumn: ProcessSortColumn = .name
     public var sortAscending: Bool = true
     public var selectedPID: Int32?
     public var expandedGroupPIDs: Set<Int32> = []
-    public var updateSpeed: UpdateSpeed = .normal
+    public var updateSpeed: UpdateSpeed = .normal {
+        didSet {
+            if isLiveMonitoringActive {
+                rescheduleLiveMonitoringLoop()
+            }
+        }
+    }
     public var isNewTaskSheetPresented: Bool = false
 
     public private(set) var latestSnapshot: SystemSnapshot = SystemSnapshot()
@@ -780,16 +995,166 @@ public final class TaskManagerViewModel {
 
     private var cumulativeAppHistory: [String: AppHistoryItem] = [:]
     private var localEfficiencyOverrides: Set<Int32> = []
+    public private(set) var isLiveMonitoringActive: Bool = false
+    private var liveMonitoringTask: Task<Void, Never>?
 
     private let metricsProvider: any SystemMetricsProviding
     private let processController: any ProcessControlling
+    private let userDefaults: UserDefaults?
 
     public init(
         metricsProvider: any SystemMetricsProviding,
-        processController: any ProcessControlling
+        processController: any ProcessControlling,
+        userDefaults: UserDefaults? = nil
     ) {
         self.metricsProvider = metricsProvider
         self.processController = processController
+        self.userDefaults = userDefaults
+        if let rawLanguage = userDefaults?.string(forKey: Self.languageDefaultsKey),
+           let storedLanguage = AppLanguage(rawValue: rawLanguage) {
+            self.language = storedLanguage
+        }
+        if let rawMode = userDefaults?.string(forKey: Self.menuBarDisplayModeDefaultsKey),
+           let storedMode = MenuBarDisplayMode(rawValue: rawMode) {
+            self.menuBarDisplayMode = storedMode
+        }
+        if let defaults = userDefaults,
+           defaults.object(forKey: Self.menuBarInsertedDefaultsKey) != nil {
+            self.isMenuBarInserted = defaults.bool(forKey: Self.menuBarInsertedDefaultsKey)
+        }
+    }
+
+    public func startLiveMonitoring() {
+        guard !isLiveMonitoringActive else { return }
+        isLiveMonitoringActive = true
+        rescheduleLiveMonitoringLoop()
+    }
+
+    public func stopLiveMonitoring() {
+        isLiveMonitoringActive = false
+        liveMonitoringTask?.cancel()
+        liveMonitoringTask = nil
+    }
+
+    private func rescheduleLiveMonitoringLoop() {
+        liveMonitoringTask?.cancel()
+        let speed = updateSpeed
+        liveMonitoringTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.refreshOnce()
+            guard let intervalSeconds = speed.intervalSeconds else {
+                return
+            }
+            let sleepNanoseconds = UInt64(max(0.2, intervalSeconds) * 1_000_000_000)
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(nanoseconds: sleepNanoseconds)
+                    try Task.checkCancellation()
+                    await self.refreshOnce()
+                } catch {
+                    break
+                }
+            }
+        }
+    }
+
+    public var menuBarTelemetry: MenuBarTelemetryReadout {
+        menuBarTelemetry(for: menuBarDisplayMode)
+    }
+
+    public func menuBarTelemetry(for mode: MenuBarDisplayMode) -> MenuBarTelemetryReadout {
+        let cpuVal = latestSnapshot.cpu.totalUsagePercent
+        let memVal = latestSnapshot.memory.usagePercent
+        let cpuFraction = min(1.0, max(0.0, cpuVal / 100.0))
+        let memoryFraction = min(1.0, max(0.0, memVal / 100.0))
+        let cpuPct = GermanMetricFormatter.percent(cpuVal.rounded(), fractionDigits: 0, language: language)
+        let memPct = GermanMetricFormatter.percent(memVal.rounded(), fractionDigits: 0, language: language)
+        let downRate = "↓ \(GermanMetricFormatter.compactMenuBarNetworkRate(latestSnapshot.network.receiveBitsPerSec, language: language))"
+        let upRate = "↑ \(GermanMetricFormatter.compactMenuBarNetworkRate(latestSnapshot.network.sendBitsPerSec, language: language))"
+
+        let baseSummary = language.text(
+            "Task-Manager: CPU \(cpuPct), Arbeitsspeicher \(memPct)",
+            "Task Manager: CPU \(cpuPct), Memory \(memPct)"
+        )
+
+        switch mode {
+        case .cpuAndMemory:
+            return MenuBarTelemetryReadout(
+                mode: .cpuAndMemory,
+                showMetrics: true,
+                cpuFraction: cpuFraction,
+                memoryFraction: memoryFraction,
+                primaryLine: "CPU \(cpuPct)",
+                secondaryLine: "RAM \(memPct)",
+                networkDownLine: nil,
+                networkUpLine: nil,
+                accessibilitySummary: baseSummary
+            )
+        case .cpuMemoryAndNetwork:
+            return MenuBarTelemetryReadout(
+                mode: .cpuMemoryAndNetwork,
+                showMetrics: true,
+                cpuFraction: cpuFraction,
+                memoryFraction: memoryFraction,
+                primaryLine: "CPU \(cpuPct)",
+                secondaryLine: "RAM \(memPct)",
+                networkDownLine: downRate,
+                networkUpLine: upRate,
+                accessibilitySummary: "\(baseSummary), \(downRate), \(upRate)"
+            )
+        case .cpuOnly:
+            return MenuBarTelemetryReadout(
+                mode: .cpuOnly,
+                showMetrics: true,
+                cpuFraction: cpuFraction,
+                memoryFraction: memoryFraction,
+                primaryLine: cpuPct,
+                secondaryLine: nil,
+                networkDownLine: nil,
+                networkUpLine: nil,
+                accessibilitySummary: baseSummary
+            )
+        case .iconOnly:
+            return MenuBarTelemetryReadout(
+                mode: .iconOnly,
+                showMetrics: false,
+                cpuFraction: cpuFraction,
+                memoryFraction: memoryFraction,
+                primaryLine: nil,
+                secondaryLine: nil,
+                networkDownLine: nil,
+                networkUpLine: nil,
+                accessibilitySummary: baseSummary
+            )
+        }
+    }
+
+    public func topCPUProcesses(limit: Int = 3) -> [ProcessRow] {
+        guard limit > 0 else { return [] }
+        let sorted = latestSnapshot.processes.sorted { lhs, rhs in
+            if lhs.cpuPercent != rhs.cpuPercent {
+                return lhs.cpuPercent > rhs.cpuPercent
+            }
+            if lhs.memoryBytes != rhs.memoryBytes {
+                return lhs.memoryBytes > rhs.memoryBytes
+            }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+        return Array(sorted.prefix(limit))
+    }
+
+    public func tr(_ german: String, _ english: String) -> String {
+        language.text(german, english)
+    }
+
+    public func localizedErrorMessage(for error: any Error) -> String {
+        if let secError = error as? TaskSecurityError {
+            return secError.localizedMessage(in: language)
+        }
+        if let vaultError = error as? KeychainVaultError {
+            return vaultError.localizedMessage(in: language)
+        }
+        return error.localizedDescription
     }
 
     public func refreshOnce() async {
@@ -988,7 +1353,7 @@ public final class TaskManagerViewModel {
             try await processController.terminateProcess(pid: pid, force: force)
             localEfficiencyOverrides.remove(pid)
         } catch {
-            lastErrorMessage = error.localizedDescription
+            lastErrorMessage = localizedErrorMessage(for: error)
         }
     }
 
@@ -1005,7 +1370,7 @@ public final class TaskManagerViewModel {
             }
             applyImmediateStatusChange(pid: process.pid, status: targetEnabled ? .efficiencyMode : .running)
         } catch {
-            lastErrorMessage = error.localizedDescription
+            lastErrorMessage = localizedErrorMessage(for: error)
         }
     }
 
@@ -1014,7 +1379,7 @@ public final class TaskManagerViewModel {
         do {
             try await processController.launchNewTask(target: input)
         } catch {
-            lastErrorMessage = error.localizedDescription
+            lastErrorMessage = localizedErrorMessage(for: error)
         }
     }
 

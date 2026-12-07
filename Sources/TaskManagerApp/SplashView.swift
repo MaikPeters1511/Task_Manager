@@ -1,10 +1,12 @@
 import AppKit
 import SwiftUI
+import TaskManagerCore
 
 // MARK: - Animated Startup Splash
 
 @MainActor
 struct SplashView: View {
+    var language: AppLanguage = .german
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var logoScale: CGFloat = 0.78
@@ -52,10 +54,10 @@ struct SplashView: View {
                 .accessibilityHidden(true)
 
                 VStack(spacing: 6) {
-                    Text("Task-Manager")
+                    Text(language.text("Task-Manager", "Task Manager"))
                         .font(.system(size: 28, weight: .semibold, design: .rounded))
                         .foregroundStyle(.primary)
-                    Text("Prozesse · Leistung · Dienste")
+                    Text(language.text("Prozesse · Leistung · Dienste", "Processes · Performance · Services"))
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
@@ -68,7 +70,7 @@ struct SplashView: View {
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Task-Manager wird gestartet")
+        .accessibilityLabel(language.text("Task-Manager wird gestartet", "Starting Task Manager"))
         .onAppear {
             if reduceMotion {
                 logoScale = 1

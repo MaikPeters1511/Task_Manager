@@ -20,12 +20,17 @@ struct AppHistoryPageView: View {
     }
 
     var body: some View {
+        let lang = viewModel.language
+
         VStack(spacing: 0) {
             SecondaryPageHeaderBar(
-                title: "App-Verlauf",
-                subtitle: "Kumulierte Ressourcennutzung für Apps in dieser Sitzung"
+                title: SidebarSection.appHistory.title(in: lang),
+                subtitle: viewModel.tr(
+                    "Kumulierte Ressourcennutzung für Apps in dieser Sitzung",
+                    "Cumulative resource usage for apps in this session"
+                )
             ) {
-                Button("Neuen Task ausführen", systemImage: "plus.square.on.square") {
+                Button(viewModel.tr("Neuen Task ausführen", "Run new task"), systemImage: "plus.square.on.square") {
                     viewModel.isNewTaskSheetPresented = true
                 }
                 .buttonStyle(.borderless)
@@ -38,9 +43,14 @@ struct AppHistoryPageView: View {
 
             if filteredHistory.isEmpty {
                 ContentUnavailableView(
-                    "Kein App-Verlauf vorhanden",
+                    viewModel.tr("Kein App-Verlauf vorhanden", "No app history available"),
                     systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90",
-                    description: Text("Sobald Apps ausgeführt werden, erscheint hier deren kumulierte CPU- und Speichernutzung.")
+                    description: Text(
+                        viewModel.tr(
+                            "Sobald Apps ausgeführt werden, erscheint hier deren kumulierte CPU- und Speichernutzung.",
+                            "Cumulative CPU and memory usage for running apps will appear here."
+                        )
+                    )
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -50,7 +60,7 @@ struct AppHistoryPageView: View {
                             Text(item.name)
                                 .font(.system(size: 12.5, weight: .medium))
                                 .lineLimit(1)
-                            Text(item.publisher)
+                            Text(item.publisher == "Drittanbieter" && lang == .english ? "Third-party" : item.publisher)
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
@@ -59,22 +69,22 @@ struct AppHistoryPageView: View {
                     }
                     .width(min: 220, ideal: 300)
 
-                    TableColumn("CPU-Zeit") { item in
+                    TableColumn(viewModel.tr("CPU-Zeit", "CPU time")) { item in
                         Text(GermanMetricFormatter.durationHMS(item.cpuTimeSeconds))
                             .monospacedDigit()
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     .width(min: 100, ideal: 120)
 
-                    TableColumn("Netzwerk") { item in
-                        Text(GermanMetricFormatter.memoryMB(item.networkBytes))
+                    TableColumn(viewModel.tr("Netzwerk", "Network")) { item in
+                        Text(GermanMetricFormatter.memoryMB(item.networkBytes, language: lang))
                             .monospacedDigit()
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     .width(min: 100, ideal: 130)
 
-                    TableColumn("Spitzen-Arbeitsspeicher") { item in
-                        Text(GermanMetricFormatter.memoryMB(item.peakMemoryBytes))
+                    TableColumn(viewModel.tr("Spitzen-Arbeitsspeicher", "Peak memory")) { item in
+                        Text(GermanMetricFormatter.memoryMB(item.peakMemoryBytes, language: lang))
                             .monospacedDigit()
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -99,12 +109,17 @@ struct StartupAppsPageView: View {
     }
 
     var body: some View {
+        let lang = viewModel.language
+
         VStack(spacing: 0) {
             SecondaryPageHeaderBar(
-                title: "Autostart von Apps",
-                subtitle: "Registrierte macOS LaunchAgents beim Anmelden"
+                title: SidebarSection.startupApps.title(in: lang),
+                subtitle: viewModel.tr(
+                    "Registrierte macOS LaunchAgents beim Anmelden",
+                    "Registered macOS LaunchAgents at login"
+                )
             ) {
-                Button("Im Finder zeigen", systemImage: "folder") {
+                Button(viewModel.tr("Im Finder zeigen", "Show in Finder"), systemImage: "folder") {
                     if let item = selectedItem {
                         revealFile(at: item.plistPath)
                     }
@@ -113,12 +128,12 @@ struct StartupAppsPageView: View {
                 .disabled(selectedItem == nil)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
-                .help("Ausgewählte LaunchAgent-Datei im Finder anzeigen")
+                .help(viewModel.tr("Ausgewählte LaunchAgent-Datei im Finder anzeigen", "Reveal selected LaunchAgent file in Finder"))
 
                 Divider()
                     .frame(height: 18)
 
-                Button("Neuen Task ausführen", systemImage: "plus.square.on.square") {
+                Button(viewModel.tr("Neuen Task ausführen", "Run new task"), systemImage: "plus.square.on.square") {
                     viewModel.isNewTaskSheetPresented = true
                 }
                 .buttonStyle(.borderless)
@@ -131,9 +146,9 @@ struct StartupAppsPageView: View {
 
             if viewModel.filteredStartupItems.isEmpty {
                 ContentUnavailableView(
-                    "Keine Autostart-Einträge gefunden",
+                    viewModel.tr("Keine Autostart-Einträge gefunden", "No startup items found"),
                     systemImage: "gauge.with.needle",
-                    description: Text("Es wurden keine passenden LaunchAgents gefunden.")
+                    description: Text(viewModel.tr("Es wurden keine passenden LaunchAgents gefunden.", "No matching LaunchAgents were found."))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -150,8 +165,8 @@ struct StartupAppsPageView: View {
                     }
                     .width(min: 180, ideal: 250)
 
-                    TableColumn("Herausgeber") { item in
-                        Text(item.publisher)
+                    TableColumn(viewModel.tr("Herausgeber", "Publisher")) { item in
+                        Text(item.publisher == "Drittanbieter" && lang == .english ? "Third-party" : item.publisher)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -162,24 +177,24 @@ struct StartupAppsPageView: View {
                             Circle()
                                 .fill(item.isEnabled ? Color.green : Color.secondary)
                                 .frame(width: 7, height: 7)
-                            Text(item.isEnabled ? "Aktiviert" : "Deaktiviert")
+                            Text(item.isEnabled ? viewModel.tr("Aktiviert", "Enabled") : viewModel.tr("Deaktiviert", "Disabled"))
                                 .foregroundStyle(item.isEnabled ? .primary : .secondary)
                         }
                     }
                     .width(min: 105, ideal: 125)
 
-                    TableColumn("Startauswirkung") { item in
-                        StartupImpactBadge(impact: item.impact)
+                    TableColumn(viewModel.tr("Startauswirkung", "Startup impact")) { item in
+                        StartupImpactBadge(impact: item.impact, language: lang)
                     }
                     .width(min: 120, ideal: 150)
                 }
                 .contextMenu(forSelectionType: StartupAppItem.ID.self) { ids in
                     if let firstID = ids.first,
                        let item = viewModel.filteredStartupItems.first(where: { $0.id == firstID }) {
-                        Button("Im Finder zeigen", systemImage: "folder") {
+                        Button(viewModel.tr("Im Finder zeigen", "Show in Finder"), systemImage: "folder") {
                             revealFile(at: item.plistPath)
                         }
-                        Button(" Konfigurationspfad kopieren", systemImage: "doc.on.doc") {
+                        Button(viewModel.tr("Konfigurationspfad kopieren", "Copy configuration path"), systemImage: "doc.on.doc") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(item.plistPath, forType: .string)
                         }
@@ -204,6 +219,7 @@ struct StartupAppsPageView: View {
 @MainActor
 private struct StartupImpactBadge: View {
     let impact: StartupImpact
+    let language: AppLanguage
 
     private var badgeColor: Color {
         switch impact {
@@ -215,7 +231,7 @@ private struct StartupImpactBadge: View {
     }
 
     var body: some View {
-        Text(impact.rawValue)
+        Text(impact.title(in: language))
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(badgeColor)
             .padding(.horizontal, 8)
@@ -235,12 +251,17 @@ struct UsersPageView: View {
     @State private var expandedUIDs: Set<uid_t> = [getuid()]
 
     var body: some View {
+        let lang = viewModel.language
+
         VStack(spacing: 0) {
             SecondaryPageHeaderBar(
-                title: "Benutzer",
-                subtitle: "Aktive Benutzersitzungen und zugehörige Prozesse"
+                title: SidebarSection.users.title(in: lang),
+                subtitle: viewModel.tr(
+                    "Aktive Benutzersitzungen und zugehörige Prozesse",
+                    "Active user sessions and associated processes"
+                )
             ) {
-                Button("Task beenden", systemImage: "nosign") {
+                Button(viewModel.tr("Task beenden", "End task"), systemImage: "nosign") {
                     Task {
                         await viewModel.endSelectedTask(force: false)
                     }
@@ -253,7 +274,7 @@ struct UsersPageView: View {
                 Divider()
                     .frame(height: 18)
 
-                Button("Neuen Task ausführen", systemImage: "plus.square.on.square") {
+                Button(viewModel.tr("Neuen Task ausführen", "Run new task"), systemImage: "plus.square.on.square") {
                     viewModel.isNewTaskSheetPresented = true
                 }
                 .buttonStyle(.borderless)
@@ -266,7 +287,7 @@ struct UsersPageView: View {
 
             // Header Row
             HStack(spacing: 0) {
-                Text("Benutzer / Prozess")
+                Text(viewModel.tr("Benutzer / Prozess", "User / Process"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 14)
@@ -283,7 +304,7 @@ struct UsersPageView: View {
                     .padding(.trailing, 10)
                     .frame(width: 95, alignment: .trailing)
 
-                Text("Arbeitsspeicher")
+                Text(viewModel.tr("Arbeitsspeicher", "Memory"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.trailing, 14)
@@ -296,9 +317,9 @@ struct UsersPageView: View {
 
             if viewModel.userSessions.isEmpty {
                 ContentUnavailableView(
-                    "Keine Benutzersitzungen",
+                    viewModel.tr("Keine Benutzersitzungen", "No user sessions"),
                     systemImage: "person.2",
-                    description: Text("Benutzerdaten werden erfasst…")
+                    description: Text(viewModel.tr("Benutzerdaten werden erfasst…", "Collecting user sessions…"))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -308,6 +329,7 @@ struct UsersPageView: View {
                             let isExpanded = expandedUIDs.contains(session.uid)
                             UserSessionHeaderRow(
                                 session: session,
+                                language: lang,
                                 isExpanded: isExpanded,
                                 onToggle: {
                                     if isExpanded {
@@ -324,6 +346,7 @@ struct UsersPageView: View {
                                 ForEach(session.processes) { proc in
                                     UserProcessChildRow(
                                         process: proc,
+                                        language: lang,
                                         isSelected: viewModel.selectedPID == proc.pid,
                                         onSelect: {
                                             viewModel.selectedPID = proc.pid
@@ -348,6 +371,7 @@ struct UsersPageView: View {
 @MainActor
 private struct UserSessionHeaderRow: View {
     let session: UserSessionSummary
+    let language: AppLanguage
     let isExpanded: Bool
     let onToggle: () -> Void
 
@@ -355,7 +379,9 @@ private struct UserSessionHeaderRow: View {
         HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Button(
-                    isExpanded ? "Sitzung reduzieren" : "Sitzung erweitern",
+                    isExpanded
+                        ? language.text("Sitzung reduzieren", "Collapse session")
+                        : language.text("Sitzung erweitern", "Expand session"),
                     systemImage: isExpanded ? "chevron.down" : "chevron.right",
                     action: onToggle
                 )
@@ -383,19 +409,19 @@ private struct UserSessionHeaderRow: View {
                 Circle()
                     .fill(session.statusDE == "Aktiv" ? Color.green : Color.secondary)
                     .frame(width: 7, height: 7)
-                Text(session.statusDE)
+                Text(session.status(in: language))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
             .frame(width: 120, alignment: .leading)
 
-            Text(GermanMetricFormatter.adaptiveCPUPercent(session.cpuPercent))
+            Text(GermanMetricFormatter.adaptiveCPUPercent(session.cpuPercent, language: language))
                 .font(.system(size: 12.5, weight: .medium))
                 .monospacedDigit()
                 .padding(.trailing, 10)
                 .frame(width: 95, alignment: .trailing)
 
-            Text(GermanMetricFormatter.memoryMB(session.memoryBytes))
+            Text(GermanMetricFormatter.memoryMB(session.memoryBytes, language: language))
                 .font(.system(size: 12.5, weight: .medium))
                 .monospacedDigit()
                 .padding(.trailing, 14)
@@ -411,6 +437,7 @@ private struct UserSessionHeaderRow: View {
 @MainActor
 private struct UserProcessChildRow: View {
     let process: ProcessRow
+    let language: AppLanguage
     let isSelected: Bool
     let onSelect: () -> Void
     let onInspectDetails: () -> Void
@@ -435,7 +462,7 @@ private struct UserProcessChildRow: View {
                     Image(systemName: "leaf.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(.green)
-                    Text("Effizienz")
+                    Text(language.text("Effizienz", "Efficiency"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 } else {
@@ -447,13 +474,13 @@ private struct UserProcessChildRow: View {
             }
             .frame(width: 120, alignment: .leading)
 
-            Text(GermanMetricFormatter.adaptiveCPUPercent(process.cpuPercent))
+            Text(GermanMetricFormatter.adaptiveCPUPercent(process.cpuPercent, language: language))
                 .font(.system(size: 12))
                 .monospacedDigit()
                 .padding(.trailing, 10)
                 .frame(width: 95, alignment: .trailing)
 
-            Text(GermanMetricFormatter.memoryMB(process.memoryBytes))
+            Text(GermanMetricFormatter.memoryMB(process.memoryBytes, language: language))
                 .font(.system(size: 12))
                 .monospacedDigit()
                 .padding(.trailing, 14)
@@ -487,13 +514,17 @@ struct DetailsPageView: View {
 
     var body: some View {
         @Bindable var bindableVM = viewModel
+        let lang = viewModel.language
 
         VStack(spacing: 0) {
             SecondaryPageHeaderBar(
-                title: "Details",
-                subtitle: "Technische Prozessübersicht mit PID, Benutzer, Threads und Abbildpfad"
+                title: SidebarSection.details.title(in: lang),
+                subtitle: viewModel.tr(
+                    "Technische Prozessübersicht mit PID, Benutzer, Threads und Abbildpfad",
+                    "Technical process overview with PID, user, threads, and executable path"
+                )
             ) {
-                Button("Task beenden", systemImage: "nosign") {
+                Button(viewModel.tr("Task beenden", "End task"), systemImage: "nosign") {
                     Task {
                         await viewModel.endSelectedTask(force: false)
                     }
@@ -503,7 +534,7 @@ struct DetailsPageView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
 
-                Button("Effizienzmodus", systemImage: "leaf") {
+                Button(viewModel.tr("Effizienzmodus", "Efficiency mode"), systemImage: "leaf") {
                     Task {
                         await viewModel.toggleEfficiencyModeForSelectedTask()
                     }
@@ -516,7 +547,7 @@ struct DetailsPageView: View {
                 Divider()
                     .frame(height: 18)
 
-                Button("Neuen Task ausführen", systemImage: "plus.square.on.square") {
+                Button(viewModel.tr("Neuen Task ausführen", "Run new task"), systemImage: "plus.square.on.square") {
                     viewModel.isNewTaskSheetPresented = true
                 }
                 .buttonStyle(.borderless)
@@ -529,9 +560,14 @@ struct DetailsPageView: View {
 
             if sortedDetailsProcesses.isEmpty {
                 ContentUnavailableView(
-                    "Keine Prozessdetails gefunden",
+                    viewModel.tr("Keine Prozessdetails gefunden", "No process details found"),
                     systemImage: "list.bullet.rectangle",
-                    description: Text("Passen Sie den Suchbegriff an oder warten Sie auf die nächste Aktualisierung.")
+                    description: Text(
+                        viewModel.tr(
+                            "Passen Sie den Suchbegriff an oder warten Sie auf die nächste Aktualisierung.",
+                            "Adjust the search query or wait for the next refresh."
+                        )
+                    )
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -563,14 +599,14 @@ struct DetailsPageView: View {
                                 Image(systemName: "leaf.fill")
                                     .foregroundStyle(.green)
                                     .font(.system(size: 10))
-                                Text("Effizienzmodus")
+                                Text(ProcessStatus.efficiencyMode.label(in: lang))
                                     .font(.system(size: 11.5))
                             } else if row.status == .suspended {
-                                Text("Angehalten")
+                                Text(ProcessStatus.suspended.label(in: lang))
                                     .font(.system(size: 11.5))
                                     .foregroundStyle(.secondary)
                             } else {
-                                Text("Wird ausgeführt")
+                                Text(viewModel.tr("Wird ausgeführt", "Running"))
                                     .font(.system(size: 11.5))
                                     .foregroundStyle(.secondary)
                             }
@@ -578,7 +614,7 @@ struct DetailsPageView: View {
                     }
                     .width(min: 105, ideal: 125)
 
-                    TableColumn("Benutzername", value: \.user) { row in
+                    TableColumn(viewModel.tr("Benutzername", "User name"), value: \.user) { row in
                         Text(row.user)
                             .font(.system(size: 12))
                             .lineLimit(1)
@@ -586,14 +622,14 @@ struct DetailsPageView: View {
                     .width(min: 85, ideal: 110)
 
                     TableColumn("CPU", value: \.cpuPercent) { row in
-                        Text(GermanMetricFormatter.adaptiveCPUPercent(row.cpuPercent))
+                        Text(GermanMetricFormatter.adaptiveCPUPercent(row.cpuPercent, language: lang))
                             .monospacedDigit()
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     .width(min: 65, ideal: 78)
 
-                    TableColumn("Arbeitsspeicher", value: \.memoryBytes) { row in
-                        Text(GermanMetricFormatter.memoryMB(row.memoryBytes))
+                    TableColumn(viewModel.tr("Arbeitsspeicher", "Memory"), value: \.memoryBytes) { row in
+                        Text(GermanMetricFormatter.memoryMB(row.memoryBytes, language: lang))
                             .monospacedDigit()
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -613,7 +649,7 @@ struct DetailsPageView: View {
                     }
                     .width(min: 68, ideal: 82)
 
-                    TableColumn("Abbildpfad", value: \.executablePath) { row in
+                    TableColumn(viewModel.tr("Abbildpfad", "Image path"), value: \.executablePath) { row in
                         Text(row.executablePath.isEmpty ? "–" : row.executablePath)
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
@@ -625,21 +661,21 @@ struct DetailsPageView: View {
                 }
                 .contextMenu(forSelectionType: ProcessRow.ID.self) { pids in
                     if let pid = pids.first {
-                        Button("Task beenden", systemImage: "nosign") {
+                        Button(viewModel.tr("Task beenden", "End task"), systemImage: "nosign") {
                             viewModel.selectedPID = pid
                             Task {
                                 await viewModel.endSelectedTask(force: false)
                             }
                         }
 
-                        Button("Task sofort beenden", systemImage: "xmark.octagon") {
+                        Button(viewModel.tr("Task sofort beenden", "Force quit task"), systemImage: "xmark.octagon") {
                             viewModel.selectedPID = pid
                             Task {
                                 await viewModel.endSelectedTask(force: true)
                             }
                         }
 
-                        Button("Effizienzmodus umschalten", systemImage: "leaf") {
+                        Button(viewModel.tr("Effizienzmodus umschalten", "Toggle efficiency mode"), systemImage: "leaf") {
                             viewModel.selectedPID = pid
                             Task {
                                 await viewModel.toggleEfficiencyModeForSelectedTask()
@@ -649,7 +685,7 @@ struct DetailsPageView: View {
                         if let proc = sortedDetailsProcesses.first(where: { $0.pid == pid }),
                            !proc.executablePath.isEmpty {
                             Divider()
-                            Button("Im Finder zeigen", systemImage: "folder") {
+                            Button(viewModel.tr("Im Finder zeigen", "Show in Finder"), systemImage: "folder") {
                                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: proc.executablePath)])
                             }
                         }
@@ -674,12 +710,17 @@ struct ServicesPageView: View {
     }
 
     var body: some View {
+        let lang = viewModel.language
+
         VStack(spacing: 0) {
             SecondaryPageHeaderBar(
-                title: "Dienste",
-                subtitle: "Hintergrunddienste und Daemons (launchd)"
+                title: SidebarSection.services.title(in: lang),
+                subtitle: viewModel.tr(
+                    "Hintergrunddienste und Daemons (launchd)",
+                    "Background services and daemons (launchd)"
+                )
             ) {
-                Button("Zu Details wechseln", systemImage: "list.bullet.rectangle") {
+                Button(viewModel.tr("Zu Details wechseln", "Go to details"), systemImage: "list.bullet.rectangle") {
                     if let pid = selectedService?.pid {
                         viewModel.selectedPID = pid
                         viewModel.selectedSection = .details
@@ -693,7 +734,7 @@ struct ServicesPageView: View {
                 Divider()
                     .frame(height: 18)
 
-                Button("Neuen Task ausführen", systemImage: "plus.square.on.square") {
+                Button(viewModel.tr("Neuen Task ausführen", "Run new task"), systemImage: "plus.square.on.square") {
                     viewModel.isNewTaskSheetPresented = true
                 }
                 .buttonStyle(.borderless)
@@ -706,9 +747,14 @@ struct ServicesPageView: View {
 
             if viewModel.filteredServices.isEmpty {
                 ContentUnavailableView(
-                    "Keine Dienste gefunden",
+                    viewModel.tr("Keine Dienste gefunden", "No services found"),
                     systemImage: "puzzlepiece.extension",
-                    description: Text("Keine aktiven launchd-Dienste entsprechen dem aktuellen Filter.")
+                    description: Text(
+                        viewModel.tr(
+                            "Keine aktiven launchd-Dienste entsprechen dem aktuellen Filter.",
+                            "No active launchd services match the current filter."
+                        )
+                    )
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -733,8 +779,8 @@ struct ServicesPageView: View {
                     }
                     .width(min: 55, ideal: 72)
 
-                    TableColumn("Beschreibung") { service in
-                        Text(service.descriptionDE)
+                    TableColumn(viewModel.tr("Beschreibung", "Description")) { service in
+                        Text(lang == .english ? service.descriptionDE.replacingOccurrences(of: "Drittanbieter", with: "Third-party") : service.descriptionDE)
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -746,13 +792,13 @@ struct ServicesPageView: View {
                             Circle()
                                 .fill(service.isRunning ? Color.green : Color.secondary)
                                 .frame(width: 7, height: 7)
-                            Text(service.isRunning ? "Wird ausgeführt" : "Beendet")
+                            Text(service.isRunning ? viewModel.tr("Wird ausgeführt", "Running") : viewModel.tr("Beendet", "Stopped"))
                                 .font(.system(size: 12))
                         }
                     }
                     .width(min: 115, ideal: 135)
 
-                    TableColumn("Domäne") { service in
+                    TableColumn(viewModel.tr("Domäne", "Domain")) { service in
                         Text(service.domain)
                             .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(.secondary)
@@ -763,12 +809,12 @@ struct ServicesPageView: View {
                     if let id = ids.first,
                        let service = viewModel.filteredServices.first(where: { $0.id == id }) {
                         if let pid = service.pid {
-                            Button("Zu Details wechseln", systemImage: "list.bullet.rectangle") {
+                            Button(viewModel.tr("Zu Details wechseln", "Go to details"), systemImage: "list.bullet.rectangle") {
                                 viewModel.selectedPID = pid
                                 viewModel.selectedSection = .details
                             }
                         }
-                        Button("Dienst-Label kopieren", systemImage: "doc.on.doc") {
+                        Button(viewModel.tr("Dienst-Label kopieren", "Copy service label"), systemImage: "doc.on.doc") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(service.label, forType: .string)
                         }
@@ -803,11 +849,15 @@ struct SettingsPageView: View {
 
     var body: some View {
         @Bindable var bindableVM = viewModel
+        let lang = viewModel.language
 
         VStack(spacing: 0) {
             SecondaryPageHeaderBar(
-                title: "Einstellungen",
-                subtitle: "Darstellung, Echtzeit-Abtastung und verschlüsselter Diagnoseexport"
+                title: SidebarSection.settings.title(in: lang),
+                subtitle: viewModel.tr(
+                    "Sprache, Darstellung, Echtzeit-Abtastung und verschlüsselter Diagnoseexport",
+                    "Language, appearance, real-time sampling, and encrypted diagnostic export"
+                )
             ) {
                 EmptyView()
             }
@@ -815,50 +865,116 @@ struct SettingsPageView: View {
             Divider()
 
             Form {
-                Section("Darstellung & Fenster") {
-                    Picker("App-Design", selection: $bindableVM.appearancePreference) {
+                Section(viewModel.tr("Sprache", "Language")) {
+                    Picker(viewModel.tr("App-Sprache", "App language"), selection: $bindableVM.language) {
+                        ForEach(AppLanguage.allCases) { option in
+                            Text(option.displayName).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .help(viewModel.tr("Sprache zwischen Deutsch und Englisch umschalten", "Switch language between German and English"))
+                }
+
+                Section(viewModel.tr("Statusleiste (Menüleiste)", "Status Bar (Menu Bar)")) {
+                    Toggle(
+                        viewModel.tr(
+                            "Statusleistenicon in der macOS-Menüleiste anzeigen",
+                            "Show status bar icon in macOS menu bar"
+                        ),
+                        isOn: $bindableVM.isMenuBarInserted
+                    )
+
+                    Picker(
+                        viewModel.tr("Datenanzeige im Statusleistenicon", "Data display in status bar icon"),
+                        selection: $bindableVM.menuBarDisplayMode
+                    ) {
+                        ForEach(MenuBarDisplayMode.allCases) { mode in
+                            Text(mode.title(in: lang)).tag(mode)
+                        }
+                    }
+                    .disabled(!viewModel.isMenuBarInserted)
+
+                    HStack {
+                        Text(viewModel.tr("Live-Vorschau", "Live preview"))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        MenuBarStatusLabelView(readout: viewModel.menuBarTelemetry)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5)
+                                    .fill(Color(nsColor: .controlBackgroundColor))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 5)
+                                    .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.75)
+                            )
+                            .opacity(viewModel.isMenuBarInserted ? 1.0 : 0.45)
+                    }
+                }
+
+                Section(viewModel.tr("Darstellung & Fenster", "Appearance & Window")) {
+                    Picker(viewModel.tr("App-Design", "App theme"), selection: $bindableVM.appearancePreference) {
                         ForEach(AppAppearancePreference.allCases) { pref in
-                            Text(pref.titleDE).tag(pref)
+                            Text(pref.title(in: lang)).tag(pref)
                         }
                     }
 
-                    Picker("Standard-CPU-Diagrammansicht", selection: $bindableVM.cpuGraphMode) {
+                    Picker(viewModel.tr("Standard-CPU-Diagrammansicht", "Default CPU graph view"), selection: $bindableVM.cpuGraphMode) {
                         ForEach(CPUGraphMode.allCases) { mode in
-                            Text(mode.titleDE).tag(mode)
+                            Text(mode.title(in: lang)).tag(mode)
                         }
                     }
 
                     Toggle(
-                        "Navigationsbezeichnungen in der Seitenleiste anzeigen",
+                        viewModel.tr(
+                            "Navigationsbezeichnungen in der Seitenleiste anzeigen",
+                            "Show navigation labels in sidebar"
+                        ),
                         isOn: $bindableVM.isSidebarExpanded
                     )
                 }
 
-                Section("Echtzeit-Aktualisierung") {
-                    Picker("Aktualisierungsgeschwindigkeit", selection: $bindableVM.updateSpeed) {
+                Section(viewModel.tr("Echtzeit-Aktualisierung", "Real-Time Updates")) {
+                    Picker(viewModel.tr("Aktualisierungsgeschwindigkeit", "Update speed"), selection: $bindableVM.updateSpeed) {
                         ForEach(UpdateSpeed.allCases) { speed in
-                            Text(speed.titleDE).tag(speed)
+                            Text(speed.title(in: lang)).tag(speed)
                         }
                     }
 
                     HStack {
-                        Text("Letzte Messung")
+                        Text(viewModel.tr("Letzte Messung", "Last sample"))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text(viewModel.latestSnapshot.timestamp.formatted(date: .numeric, time: .standard))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                        Text(
+                            viewModel.latestSnapshot.timestamp.formatted(
+                                Date.FormatStyle(date: .numeric, time: .standard, locale: lang.locale)
+                            )
+                        )
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
                     }
                 }
 
-                Section("Sicherheit & Verschlüsselte Diagnose") {
+                Section(viewModel.tr("Sicherheit & Verschlüsselte Diagnose", "Security & Encrypted Diagnostics")) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Diagnoseberichte werden mit CryptoKit (AES-256-GCM) authentifiziert verschlüsselt. Der symmetrische Schlüssel wird ausschließlich im macOS Datenschutz-Schlüsselbund verwaltet.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
+                        Text(
+                            viewModel.tr(
+                                "Diagnoseberichte werden mit CryptoKit (AES-256-GCM) authentifiziert verschlüsselt. Der symmetrische Schlüssel wird ausschließlich im macOS Datenschutz-Schlüsselbund verwaltet.",
+                                "Diagnostic reports are authenticated and encrypted using CryptoKit (AES-256-GCM). The symmetric key is managed exclusively in the macOS Data Protection Keychain."
+                            )
+                        )
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
 
                         HStack(spacing: 12) {
-                            Button("Verschlüsselten Diagnosebericht exportieren…", systemImage: "lock.doc") {
+                            Button(
+                                viewModel.tr(
+                                    "Verschlüsselten Diagnosebericht exportieren…",
+                                    "Export encrypted diagnostic report…"
+                                ),
+                                systemImage: "lock.doc"
+                            ) {
                                 exportEncryptedDiagnostics()
                             }
                             .controlSize(.regular)
@@ -905,8 +1021,14 @@ struct SettingsPageView: View {
             let sealedData = try vault.sealSnapshot(plaintext)
 
             let savePanel = NSSavePanel()
-            savePanel.title = "Verschlüsselten Diagnosebericht speichern"
-            savePanel.nameFieldStringValue = "TaskManager-Diagnose.tmvault"
+            savePanel.title = viewModel.tr(
+                "Verschlüsselten Diagnosebericht speichern",
+                "Save Encrypted Diagnostic Report"
+            )
+            savePanel.nameFieldStringValue = viewModel.tr(
+                "TaskManager-Diagnose.tmvault",
+                "TaskManager-Diagnostics.tmvault"
+            )
             savePanel.allowedContentTypes = [.data]
             savePanel.canCreateDirectories = true
 
@@ -916,10 +1038,13 @@ struct SettingsPageView: View {
 
             try sealedData.write(to: targetURL, options: .atomic)
             exportIsError = false
-            exportFeedbackMessage = "Verschlüsselt gespeichert: \(targetURL.lastPathComponent)"
+            exportFeedbackMessage = viewModel.tr(
+                "Verschlüsselt gespeichert: \(targetURL.lastPathComponent)",
+                "Saved encrypted report: \(targetURL.lastPathComponent)"
+            )
         } catch {
             exportIsError = true
-            exportFeedbackMessage = error.localizedDescription
+            exportFeedbackMessage = viewModel.localizedErrorMessage(for: error)
         }
     }
 }
@@ -945,26 +1070,37 @@ struct NewTaskSheetView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Neuen Task erstellen")
+                    Text(viewModel.tr("Neuen Task erstellen", "Create new task"))
                         .font(.system(size: 16, weight: .semibold))
-                    Text("Geben Sie den Namen eines Programms oder eines Anwendungspfads an, um die Ressource sicher zu öffnen.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        viewModel.tr(
+                            "Geben Sie den Namen eines Programms oder eines Anwendungspfads an, um die Ressource sicher zu öffnen.",
+                            "Type the name of a program or an application bundle path to open it safely."
+                        )
+                    )
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Öffnen:")
+                Text(viewModel.tr("Öffnen:", "Open:"))
                     .font(.system(size: 13, weight: .medium))
                     .frame(width: 56, alignment: .leading)
 
-                TextField("z. B. Rechner, Safari oder /Applications/Chess.app", text: $targetInput)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($isInputFocused)
-                    .onSubmit {
-                        submitTask()
-                    }
+                TextField(
+                    viewModel.tr(
+                        "z. B. Rechner, Safari oder /Applications/Chess.app",
+                        "e.g. Calculator, Safari, or /Applications/Chess.app"
+                    ),
+                    text: $targetInput
+                )
+                .textFieldStyle(.roundedBorder)
+                .focused($isInputFocused)
+                .onSubmit {
+                    submitTask()
+                }
             }
 
             if let inlineError {
@@ -988,13 +1124,13 @@ struct NewTaskSheetView: View {
             Divider()
 
             HStack(spacing: 10) {
-                Button("Durchsuchen…", systemImage: "folder") {
+                Button(viewModel.tr("Durchsuchen…", "Browse…"), systemImage: "folder") {
                     browseForApplication()
                 }
 
                 Spacer()
 
-                Button("Abbrechen") {
+                Button(viewModel.tr("Abbrechen", "Cancel")) {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
@@ -1016,7 +1152,7 @@ struct NewTaskSheetView: View {
 
     private func browseForApplication() {
         let openPanel = NSOpenPanel()
-        openPanel.title = "Anwendung auswählen"
+        openPanel.title = viewModel.tr("Anwendung auswählen", "Select Application")
         openPanel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
         openPanel.canChooseFiles = true
         openPanel.canChooseDirectories = false
@@ -1037,7 +1173,7 @@ struct NewTaskSheetView: View {
         do {
             _ = try SafeTaskValidator.validateTargetPath(targetInput)
         } catch {
-            inlineError = error.localizedDescription
+            inlineError = viewModel.localizedErrorMessage(for: error)
             return
         }
 
@@ -1095,11 +1231,19 @@ private struct SecondaryPageHeaderBar<TrailingContent: View>: View {
         .frame(width: 960, height: 560)
 }
 
-#Preview("Einstellungen") {
+#Preview("Einstellungen – Deutsch") {
     let vm = PreviewWorkspaceFactory.makePopulatedViewModel(section: .settings)
     SettingsPageView()
         .environment(vm)
-        .frame(width: 760, height: 540)
+        .frame(width: 760, height: 560)
+}
+
+#Preview("Settings – English") {
+    let vm = PreviewWorkspaceFactory.makePopulatedViewModel(section: .settings)
+    vm.language = .english
+    return SettingsPageView()
+        .environment(vm)
+        .frame(width: 760, height: 560)
 }
 
 #Preview("Neuen Task erstellen") {

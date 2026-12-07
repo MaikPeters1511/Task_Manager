@@ -228,11 +228,21 @@ public enum KeychainVaultError: Error, LocalizedError, Sendable, Equatable {
     case invalidKeyMaterial
 
     public var errorDescription: String? {
+        localizedMessage(in: .german)
+    }
+
+    public func localizedMessage(in language: AppLanguage) -> String {
         switch self {
         case .unexpectedStatus(let status):
-            return "Schlüsselbundzugriff fehlgeschlagen (Status \(status))."
+            return language.text(
+                "Schlüsselbundzugriff fehlgeschlagen (Status \(status)).",
+                "Keychain access failed (status \(status))."
+            )
         case .invalidKeyMaterial:
-            return "Ungültiges Schlüsselmaterial im Datenschutz-Schlüsselbund."
+            return language.text(
+                "Ungültiges Schlüsselmaterial im Datenschutz-Schlüsselbund.",
+                "Invalid key material in Data Protection Keychain."
+            )
         }
     }
 }

@@ -19,9 +19,15 @@ struct PerformancePageView: View {
         return ceil(peak / 50_000.0) * 50_000.0
     }
 
+    private func localizedConnectionType(_ raw: String, in language: AppLanguage) -> String {
+        guard language == .english else { return raw }
+        return raw.replacingOccurrences(of: "WLAN", with: "Wi-Fi")
+    }
+
     var body: some View {
         @Bindable var bindableVM = viewModel
         let snapshot = viewModel.latestSnapshot
+        let lang = viewModel.language
 
         VStack(spacing: 0) {
             PerformanceSubheaderBar()
@@ -35,48 +41,54 @@ struct PerformancePageView: View {
                         ResourceSidebarCard(
                             resource: .cpu,
                             title: "CPU",
-                            metricSummary: "\(GermanMetricFormatter.percent(snapshot.cpu.totalUsagePercent)) \(GermanMetricFormatter.frequencyGHz(snapshot.cpu.currentFrequencyGHz))",
+                            metricSummary: "\(GermanMetricFormatter.percent(snapshot.cpu.totalUsagePercent, language: lang)) \(GermanMetricFormatter.frequencyGHz(snapshot.cpu.currentFrequencyGHz, language: lang))",
                             samples: viewModel.cpuHistory.samples,
                             maxValue: 100,
+                            language: lang,
                             isSelected: viewModel.selectedPerformanceResource == .cpu,
                             action: { viewModel.selectedPerformanceResource = .cpu }
                         )
 
                         ResourceSidebarCard(
                             resource: .memory,
-                            title: "Arbeitsspeicher",
+                            title: PerformanceResource.memory.title(in: lang),
                             metricSummary: GermanMetricFormatter.memorySummaryGB(
                                 usedBytes: snapshot.memory.usedBytes,
-                                totalBytes: snapshot.memory.totalBytes
+                                totalBytes: snapshot.memory.totalBytes,
+                                language: lang
                             ),
                             samples: viewModel.memoryHistory.samples,
                             maxValue: 100,
+                            language: lang,
                             isSelected: viewModel.selectedPerformanceResource == .memory,
                             action: { viewModel.selectedPerformanceResource = .memory }
                         )
 
                         ResourceSidebarCard(
                             resource: .disk,
-                            title: "Datenträger 0 (\(snapshot.disk.volumeName))",
+                            title: "\(PerformanceResource.disk.title(in: lang)) (\(snapshot.disk.volumeName))",
                             subtitle: snapshot.disk.mediaType,
-                            metricSummary: GermanMetricFormatter.percent(snapshot.disk.activePercent),
+                            metricSummary: GermanMetricFormatter.percent(snapshot.disk.activePercent, language: lang),
                             samples: viewModel.diskHistory.samples,
                             maxValue: 100,
+                            language: lang,
                             isSelected: viewModel.selectedPerformanceResource == .disk,
                             action: { viewModel.selectedPerformanceResource = .disk }
                         )
 
                         ResourceSidebarCard(
                             resource: .network,
-                            title: snapshot.network.interfaceName == "en0" ? "WLAN / Ethernet" : "Ethernet",
-                            subtitle: snapshot.network.connectionType,
+                            title: snapshot.network.interfaceName == "en0" ? viewModel.tr("WLAN / Ethernet", "Wi-Fi / Ethernet") : "Ethernet",
+                            subtitle: localizedConnectionType(snapshot.network.connectionType, in: lang),
                             metricSummary: GermanMetricFormatter.networkSidebarSummary(
                                 sendBitsPerSec: snapshot.network.sendBitsPerSec,
-                                receiveBitsPerSec: snapshot.network.receiveBitsPerSec
+                                receiveBitsPerSec: snapshot.network.receiveBitsPerSec,
+                                language: lang
                             ),
                             samples: viewModel.networkReceiveHistory.samples,
                             secondarySamples: viewModel.networkSendHistory.samples,
                             maxValue: networkChartCeilingKBit,
+                            language: lang,
                             isSelected: viewModel.selectedPerformanceResource == .network,
                             action: { viewModel.selectedPerformanceResource = .network }
                         )
@@ -85,9 +97,10 @@ struct PerformancePageView: View {
                             resource: .gpu,
                             title: "GPU 0",
                             subtitle: snapshot.gpu.deviceName,
-                            metricSummary: "\(GermanMetricFormatter.percent(snapshot.gpu.utilizationPercent)) (\(GermanMetricFormatter.memoryGB(snapshot.gpu.allocatedBytes)))",
+                            metricSummary: "\(GermanMetricFormatter.percent(snapshot.gpu.utilizationPercent, language: lang)) (\(GermanMetricFormatter.memoryGB(snapshot.gpu.allocatedBytes, language: lang)))",
                             samples: viewModel.gpuHistory.samples,
                             maxValue: 100,
+                            language: lang,
                             isSelected: viewModel.selectedPerformanceResource == .gpu,
                             action: { viewModel.selectedPerformanceResource = .gpu }
                         )
@@ -110,29 +123,34 @@ struct PerformancePageView: View {
                                 cpu: snapshot.cpu,
                                 overallSamples: viewModel.cpuHistory.samples,
                                 perCoreBuffers: viewModel.perCoreCPUHistory,
+                                language: lang,
                                 graphMode: $bindableVM.cpuGraphMode
                             )
                         case .memory:
                             MemoryDetailSectionView(
                                 memory: snapshot.memory,
-                                samples: viewModel.memoryHistory.samples
+                                samples: viewModel.memoryHistory.samples,
+                                language: lang
                             )
                         case .disk:
                             DiskDetailSectionView(
                                 disk: snapshot.disk,
-                                samples: viewModel.diskHistory.samples
+                                samples: viewModel.diskHistory.samples,
+                                language: lang
                             )
                         case .network:
                             NetworkDetailSectionView(
                                 network: snapshot.network,
                                 receiveSamples: viewModel.networkReceiveHistory.samples,
                                 sendSamples: viewModel.networkSendHistory.samples,
-                                ceilingKBit: networkChartCeilingKBit
+                                ceilingKBit: networkChartCeilingKBit,
+                                language: lang
                             )
                         case .gpu:
                             GPUDetailSectionView(
                                 gpu: snapshot.gpu,
-                                samples: viewModel.gpuHistory.samples
+                                samples: viewModel.gpuHistory.samples,
+                                language: lang
                             )
                         }
                     }
@@ -164,30 +182,32 @@ struct PerformancePageView: View {
     }
 
     private func detailTitle(snapshot: SystemSnapshot) -> String {
+        let lang = viewModel.language
         switch viewModel.selectedPerformanceResource {
         case .cpu:
             return "CPU"
         case .memory:
-            return "Arbeitsspeicher"
+            return PerformanceResource.memory.title(in: lang)
         case .disk:
-            return "Datenträger 0 (\(snapshot.disk.volumeName))"
+            return "\(PerformanceResource.disk.title(in: lang)) (\(snapshot.disk.volumeName))"
         case .network:
-            return snapshot.network.interfaceName == "en0" ? "WLAN / Ethernet" : "Ethernet"
+            return snapshot.network.interfaceName == "en0" ? viewModel.tr("WLAN / Ethernet", "Wi-Fi / Ethernet") : "Ethernet"
         case .gpu:
             return "GPU 0"
         }
     }
 
     private func detailHardwareName(snapshot: SystemSnapshot) -> String {
+        let lang = viewModel.language
         switch viewModel.selectedPerformanceResource {
         case .cpu:
             return snapshot.cpu.brandString.isEmpty ? "Apple Silicon" : snapshot.cpu.brandString
         case .memory:
-            return GermanMetricFormatter.memoryGB(snapshot.memory.totalBytes, fractionDigits: 0)
+            return GermanMetricFormatter.memoryGB(snapshot.memory.totalBytes, fractionDigits: 0, language: lang)
         case .disk:
             return snapshot.disk.mediaType
         case .network:
-            return snapshot.network.connectionType
+            return localizedConnectionType(snapshot.network.connectionType, in: lang)
         case .gpu:
             return snapshot.gpu.deviceName
         }
@@ -202,15 +222,17 @@ private struct PerformanceSubheaderBar: View {
 
     var body: some View {
         @Bindable var bindableVM = viewModel
+        let lang = viewModel.language
+        let moreOptionsTitle = viewModel.tr("Weitere Optionen", "More options")
 
         HStack(spacing: 10) {
-            Text("Leistung")
+            Text(SidebarSection.performance.title(in: lang))
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.primary)
 
             Spacer(minLength: 12)
 
-            Button("Neuen Task ausführen", systemImage: "plus.square.on.square") {
+            Button(viewModel.tr("Neuen Task ausführen", "Run new task"), systemImage: "plus.square.on.square") {
                 viewModel.isNewTaskSheetPresented = true
             }
             .buttonStyle(.borderless)
@@ -220,10 +242,10 @@ private struct PerformanceSubheaderBar: View {
                 RoundedRectangle(cornerRadius: 5)
                     .fill(Color.primary.opacity(0.04))
             )
-            .help("Neuen Task ausführen (⌘N)")
+            .help(viewModel.tr("Neuen Task ausführen (⌘N)", "Run new task (⌘N)"))
 
-            Menu("Weitere Optionen", systemImage: "ellipsis") {
-                Button("Jetzt aktualisieren", systemImage: "arrow.clockwise") {
+            Menu(moreOptionsTitle, systemImage: "ellipsis") {
+                Button(viewModel.tr("Jetzt aktualisieren", "Refresh now"), systemImage: "arrow.clockwise") {
                     Task {
                         await viewModel.refreshOnce()
                     }
@@ -231,15 +253,15 @@ private struct PerformanceSubheaderBar: View {
 
                 Divider()
 
-                Picker("CPU-Diagrammansicht", selection: $bindableVM.cpuGraphMode) {
+                Picker(viewModel.tr("CPU-Diagrammansicht", "CPU graph view"), selection: $bindableVM.cpuGraphMode) {
                     ForEach(CPUGraphMode.allCases) { mode in
-                        Text(mode.titleDE).tag(mode)
+                        Text(mode.title(in: lang)).tag(mode)
                     }
                 }
 
-                Picker("Aktualisierungsgeschwindigkeit", selection: $bindableVM.updateSpeed) {
+                Picker(viewModel.tr("Aktualisierungsgeschwindigkeit", "Update speed"), selection: $bindableVM.updateSpeed) {
                     ForEach(UpdateSpeed.allCases) { speed in
-                        Text(speed.titleDE).tag(speed)
+                        Text(speed.title(in: lang)).tag(speed)
                     }
                 }
             }
@@ -247,8 +269,8 @@ private struct PerformanceSubheaderBar: View {
             .menuIndicator(.hidden)
             .buttonStyle(.borderless)
             .frame(width: 28, height: 28)
-            .help("Weitere Optionen")
-            .accessibilityLabel("Weitere Optionen")
+            .help(moreOptionsTitle)
+            .accessibilityLabel(moreOptionsTitle)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
@@ -263,6 +285,7 @@ private struct CPUDetailSectionView: View {
     let cpu: CPUMetrics
     let overallSamples: [Double]
     let perCoreBuffers: [MetricRingBuffer]
+    let language: AppLanguage
     @Binding var graphMode: CPUGraphMode
 
     private var coreColumnCount: Int {
@@ -276,22 +299,26 @@ private struct CPUDetailSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 12) {
-                Text(graphMode == .overall ? "% Auslastung" : "Auslastung in 60 Sekunden (%)")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                Text(
+                    graphMode == .overall
+                        ? language.text("% Auslastung", "% Utilization")
+                        : language.text("Auslastung in 60 Sekunden (%)", "60 seconds utilization (%)")
+                )
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
 
                 Spacer(minLength: 8)
 
-                Picker("Diagrammansicht", selection: $graphMode) {
+                Picker(language.text("Diagrammansicht", "Graph view"), selection: $graphMode) {
                     ForEach(CPUGraphMode.allCases) { mode in
-                        Text(mode.titleDE).tag(mode)
+                        Text(mode.title(in: language)).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
                 .controlSize(.small)
                 .labelsHidden()
                 .frame(width: 270)
-                .help("Zwischen Gesamtauslastung und Logischen Prozessoren wechseln")
+                .help(language.text("Zwischen Gesamtauslastung und Logischen Prozessoren wechseln", "Switch between overall utilization and logical processors"))
 
                 Text("100%")
                     .font(.system(size: 11.5))
@@ -307,7 +334,8 @@ private struct CPUDetailSectionView: View {
                         fillColor: PerformanceResourceTheme.primaryColor(for: .cpu),
                         strokeColor: PerformanceResourceTheme.strokeColor(for: .cpu),
                         showGrid: true,
-                        accessibilityChartLabel: "CPU Gesamtauslastung"
+                        accessibilityChartLabel: language.text("CPU Gesamtauslastung", "CPU overall utilization"),
+                        language: language
                     )
                     .frame(height: 245)
                 } else {
@@ -330,8 +358,9 @@ private struct CPUDetailSectionView: View {
                                 gridRows: 5,
                                 lineWidth: 1.3,
                                 overlayTitle: "CPU \(index)",
-                                overlayValue: GermanMetricFormatter.percent(liveCorePct),
-                                accessibilityChartLabel: "Logischer Prozessor \(index)"
+                                overlayValue: GermanMetricFormatter.percent(liveCorePct, language: language),
+                                accessibilityChartLabel: language.text("Logischer Prozessor \(index)", "Logical processor \(index)"),
+                                language: language
                             )
                             .frame(height: 92)
                         }
@@ -339,17 +368,17 @@ private struct CPUDetailSectionView: View {
                 }
             }
             .contextMenu {
-                Menu("Diagramm ändern in") {
-                    Button("Gesamtauslastung") {
+                Menu(language.text("Diagramm ändern in", "Change graph to")) {
+                    Button(CPUGraphMode.overall.title(in: language)) {
                         graphMode = .overall
                     }
-                    Button("Logische Prozessoren") {
+                    Button(CPUGraphMode.logicalProcessors.title(in: language)) {
                         graphMode = .logicalProcessors
                     }
                 }
             }
 
-            ChartBottomAxisRow()
+            ChartBottomAxisRow(language: language)
 
             Spacer().frame(height: 10)
 
@@ -358,18 +387,18 @@ private struct CPUDetailSectionView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 26) {
                         PrimaryTelemetryStatBlock(
-                            label: "Auslastung",
-                            value: GermanMetricFormatter.percent(cpu.totalUsagePercent)
+                            label: language.text("Auslastung", "Utilization"),
+                            value: GermanMetricFormatter.percent(cpu.totalUsagePercent, language: language)
                         )
                         PrimaryTelemetryStatBlock(
-                            label: "Geschwindigkeit",
-                            value: GermanMetricFormatter.frequencyGHz(cpu.currentFrequencyGHz)
+                            label: language.text("Geschwindigkeit", "Speed"),
+                            value: GermanMetricFormatter.frequencyGHz(cpu.currentFrequencyGHz, language: language)
                         )
                     }
 
                     HStack(alignment: .top, spacing: 24) {
                         PrimaryTelemetryStatBlock(
-                            label: "Prozesse",
+                            label: language.text("Prozesse", "Processes"),
                             value: "\(cpu.processCount)"
                         )
                         PrimaryTelemetryStatBlock(
@@ -383,43 +412,45 @@ private struct CPUDetailSectionView: View {
                     }
 
                     PrimaryTelemetryStatBlock(
-                        label: "Betriebszeit",
+                        label: language.text("Betriebszeit", "Up time"),
                         value: GermanMetricFormatter.uptime(cpu.uptimeSeconds)
                     )
                 }
 
                 Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
                     SpecMetadataRow(
-                        label: "Basisgeschwindigkeit:",
-                        value: GermanMetricFormatter.frequencyGHz(cpu.baseFrequencyGHz)
+                        label: language.text("Basisgeschwindigkeit:", "Base speed:"),
+                        value: GermanMetricFormatter.frequencyGHz(cpu.baseFrequencyGHz, language: language)
                     )
                     SpecMetadataRow(
                         label: "Sockets:",
                         value: "\(cpu.sockets)"
                     )
                     SpecMetadataRow(
-                        label: "Kerne:",
+                        label: language.text("Kerne:", "Cores:"),
                         value: "\(cpu.physicalCores)"
                     )
                     SpecMetadataRow(
-                        label: "Logische Prozessoren:",
+                        label: language.text("Logische Prozessoren:", "Logical processors:"),
                         value: "\(cpu.logicalCores)"
                     )
                     SpecMetadataRow(
-                        label: "Virtualisierung:",
-                        value: cpu.virtualizationEnabled ? "Aktiviert" : "Deaktiviert"
+                        label: language.text("Virtualisierung:", "Virtualization:"),
+                        value: cpu.virtualizationEnabled
+                            ? language.text("Aktiviert", "Enabled")
+                            : language.text("Deaktiviert", "Disabled")
                     )
                     SpecMetadataRow(
-                        label: "L1-Cache:",
-                        value: GermanMetricFormatter.cacheSize(cpu.l1CacheBytes)
+                        label: language.text("L1-Cache:", "L1 cache:"),
+                        value: GermanMetricFormatter.cacheSize(cpu.l1CacheBytes, language: language)
                     )
                     SpecMetadataRow(
-                        label: "L2-Cache:",
-                        value: GermanMetricFormatter.cacheSize(cpu.l2CacheBytes)
+                        label: language.text("L2-Cache:", "L2 cache:"),
+                        value: GermanMetricFormatter.cacheSize(cpu.l2CacheBytes, language: language)
                     )
                     SpecMetadataRow(
-                        label: "L3-Cache:",
-                        value: GermanMetricFormatter.cacheSize(cpu.l3CacheBytes)
+                        label: language.text("L3-Cache:", "L3 cache:"),
+                        value: GermanMetricFormatter.cacheSize(cpu.l3CacheBytes, language: language)
                     )
                 }
 
@@ -435,15 +466,16 @@ private struct CPUDetailSectionView: View {
 private struct MemoryDetailSectionView: View {
     let memory: MemoryMetrics
     let samples: [Double]
+    let language: AppLanguage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Verwendeter Arbeitsspeicher")
+                Text(language.text("Verwendeter Arbeitsspeicher", "Memory usage"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(GermanMetricFormatter.memoryGB(memory.totalBytes))
+                Text(GermanMetricFormatter.memoryGB(memory.totalBytes, language: language))
                     .font(.system(size: 11.5))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -455,26 +487,27 @@ private struct MemoryDetailSectionView: View {
                 fillColor: PerformanceResourceTheme.primaryColor(for: .memory),
                 strokeColor: PerformanceResourceTheme.strokeColor(for: .memory),
                 showGrid: true,
-                accessibilityChartLabel: "Arbeitsspeicherauslastung"
+                accessibilityChartLabel: language.text("Arbeitsspeicherauslastung", "Memory utilization"),
+                language: language
             )
             .frame(height: 215)
 
-            ChartBottomAxisRow()
+            ChartBottomAxisRow(language: language)
 
             Spacer().frame(height: 6)
 
-            Text("Speicherzusammensetzung")
+            Text(language.text("Speicherzusammensetzung", "Memory composition"))
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
 
-            MemoryCompositionBar(memory: memory)
+            MemoryCompositionBar(memory: memory, language: language)
                 .frame(height: 28)
 
             HStack(spacing: 14) {
-                CompositionLegendDot(color: .indigo.opacity(0.82), title: "Reserviert (Wired)")
-                CompositionLegendDot(color: .indigo.opacity(0.50), title: "App-Speicher")
-                CompositionLegendDot(color: .purple.opacity(0.55), title: "Komprimiert")
-                CompositionLegendDot(color: .teal.opacity(0.35), title: "Im Cache")
+                CompositionLegendDot(color: .indigo.opacity(0.82), title: language.text("Reserviert (Wired)", "Wired"))
+                CompositionLegendDot(color: .indigo.opacity(0.50), title: language.text("App-Speicher", "App memory"))
+                CompositionLegendDot(color: .purple.opacity(0.55), title: language.text("Komprimiert", "Compressed"))
+                CompositionLegendDot(color: .teal.opacity(0.35), title: language.text("Im Cache", "Cached"))
             }
             .padding(.top, 2)
 
@@ -484,53 +517,53 @@ private struct MemoryDetailSectionView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 26) {
                         PrimaryTelemetryStatBlock(
-                            label: "In Verwendung (Komprimiert)",
-                            value: "\(GermanMetricFormatter.memoryGB(memory.usedBytes)) (\(GermanMetricFormatter.memoryGB(memory.compressedBytes)))"
+                            label: language.text("In Verwendung (Komprimiert)", "In use (Compressed)"),
+                            value: "\(GermanMetricFormatter.memoryGB(memory.usedBytes, language: language)) (\(GermanMetricFormatter.memoryGB(memory.compressedBytes, language: language)))"
                         )
                         PrimaryTelemetryStatBlock(
-                            label: "Verfügbar",
-                            value: GermanMetricFormatter.memoryGB(memory.availableBytes)
-                        )
-                    }
-
-                    HStack(alignment: .top, spacing: 26) {
-                        PrimaryTelemetryStatBlock(
-                            label: "App-Speicher",
-                            value: GermanMetricFormatter.memoryGB(memory.appMemoryBytes)
-                        )
-                        PrimaryTelemetryStatBlock(
-                            label: "Reserviert (Wired)",
-                            value: GermanMetricFormatter.memoryGB(memory.wiredBytes)
+                            label: language.text("Verfügbar", "Available"),
+                            value: GermanMetricFormatter.memoryGB(memory.availableBytes, language: language)
                         )
                     }
 
                     HStack(alignment: .top, spacing: 26) {
                         PrimaryTelemetryStatBlock(
-                            label: "Im Cache",
-                            value: GermanMetricFormatter.memoryGB(memory.cachedFilesBytes)
+                            label: language.text("App-Speicher", "App memory"),
+                            value: GermanMetricFormatter.memoryGB(memory.appMemoryBytes, language: language)
                         )
                         PrimaryTelemetryStatBlock(
-                            label: "Auslagerungsdatei (Swap)",
-                            value: GermanMetricFormatter.memoryMB(memory.swapUsedBytes)
+                            label: language.text("Reserviert (Wired)", "Wired"),
+                            value: GermanMetricFormatter.memoryGB(memory.wiredBytes, language: language)
+                        )
+                    }
+
+                    HStack(alignment: .top, spacing: 26) {
+                        PrimaryTelemetryStatBlock(
+                            label: language.text("Im Cache", "Cached"),
+                            value: GermanMetricFormatter.memoryGB(memory.cachedFilesBytes, language: language)
+                        )
+                        PrimaryTelemetryStatBlock(
+                            label: language.text("Auslagerungsdatei (Swap)", "Swap used"),
+                            value: GermanMetricFormatter.memoryMB(memory.swapUsedBytes, language: language)
                         )
                     }
                 }
 
                 Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
                     SpecMetadataRow(
-                        label: "Gesamtkapazität:",
-                        value: GermanMetricFormatter.memoryGB(memory.totalBytes)
+                        label: language.text("Gesamtkapazität:", "Capacity:"),
+                        value: GermanMetricFormatter.memoryGB(memory.totalBytes, language: language)
                     )
                     SpecMetadataRow(
-                        label: "Auslastung:",
-                        value: GermanMetricFormatter.percent(memory.usagePercent)
+                        label: language.text("Auslastung:", "Usage:"),
+                        value: GermanMetricFormatter.percent(memory.usagePercent, language: language)
                     )
                     SpecMetadataRow(
-                        label: "Komprimiert:",
-                        value: GermanMetricFormatter.memoryGB(memory.compressedBytes)
+                        label: language.text("Komprimiert:", "Compressed:"),
+                        value: GermanMetricFormatter.memoryGB(memory.compressedBytes, language: language)
                     )
                     SpecMetadataRow(
-                        label: "Formfaktor:",
+                        label: language.text("Formfaktor:", "Form factor:"),
                         value: "Unified Memory"
                     )
                 }
@@ -544,6 +577,7 @@ private struct MemoryDetailSectionView: View {
 @MainActor
 private struct MemoryCompositionBar: View {
     let memory: MemoryMetrics
+    let language: AppLanguage
 
     var body: some View {
         GeometryReader { geo in
@@ -557,22 +591,22 @@ private struct MemoryCompositionBar: View {
                 Rectangle()
                     .fill(Color.indigo.opacity(0.82))
                     .frame(width: max(0, wiredW))
-                    .help("Reserviert (Wired): \(GermanMetricFormatter.memoryGB(memory.wiredBytes))")
+                    .help("\(language.text("Reserviert (Wired)", "Wired")): \(GermanMetricFormatter.memoryGB(memory.wiredBytes, language: language))")
 
                 Rectangle()
                     .fill(Color.indigo.opacity(0.50))
                     .frame(width: max(0, appW))
-                    .help("App-Speicher: \(GermanMetricFormatter.memoryGB(memory.appMemoryBytes))")
+                    .help("\(language.text("App-Speicher", "App memory")): \(GermanMetricFormatter.memoryGB(memory.appMemoryBytes, language: language))")
 
                 Rectangle()
                     .fill(Color.purple.opacity(0.55))
                     .frame(width: max(0, compW))
-                    .help("Komprimiert: \(GermanMetricFormatter.memoryGB(memory.compressedBytes))")
+                    .help("\(language.text("Komprimiert", "Compressed")): \(GermanMetricFormatter.memoryGB(memory.compressedBytes, language: language))")
 
                 Rectangle()
                     .fill(Color.teal.opacity(0.32))
                     .frame(width: max(0, min(cacheW, max(0, geo.size.width - wiredW - appW - compW))))
-                    .help("Im Cache: \(GermanMetricFormatter.memoryGB(memory.cachedFilesBytes))")
+                    .help("\(language.text("Im Cache", "Cached")): \(GermanMetricFormatter.memoryGB(memory.cachedFilesBytes, language: language))")
 
                 Spacer(minLength: 0)
             }
@@ -584,8 +618,8 @@ private struct MemoryCompositionBar: View {
             )
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Speicherzusammensetzung")
-        .accessibilityValue(GermanMetricFormatter.memorySummaryGB(usedBytes: memory.usedBytes, totalBytes: memory.totalBytes))
+        .accessibilityLabel(language.text("Speicherzusammensetzung", "Memory composition"))
+        .accessibilityValue(GermanMetricFormatter.memorySummaryGB(usedBytes: memory.usedBytes, totalBytes: memory.totalBytes, language: language))
     }
 }
 
@@ -612,11 +646,12 @@ private struct CompositionLegendDot: View {
 private struct DiskDetailSectionView: View {
     let disk: DiskMetrics
     let samples: [Double]
+    let language: AppLanguage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Aktive Zeit")
+                Text(language.text("Aktive Zeit", "Active time"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -632,48 +667,49 @@ private struct DiskDetailSectionView: View {
                 fillColor: PerformanceResourceTheme.primaryColor(for: .disk),
                 strokeColor: PerformanceResourceTheme.strokeColor(for: .disk),
                 showGrid: true,
-                accessibilityChartLabel: "Datenträger Aktive Zeit"
+                accessibilityChartLabel: language.text("Datenträger Aktive Zeit", "Disk active time"),
+                language: language
             )
             .frame(height: 235)
 
-            ChartBottomAxisRow()
+            ChartBottomAxisRow(language: language)
 
             Spacer().frame(height: 10)
 
             HStack(alignment: .top, spacing: 36) {
                 VStack(alignment: .leading, spacing: 14) {
                     PrimaryTelemetryStatBlock(
-                        label: "Aktive Zeit",
-                        value: GermanMetricFormatter.percent(disk.activePercent)
+                        label: language.text("Aktive Zeit", "Active time"),
+                        value: GermanMetricFormatter.percent(disk.activePercent, language: language)
                     )
 
                     HStack(alignment: .top, spacing: 26) {
                         PrimaryTelemetryStatBlock(
-                            label: "Lesegeschwindigkeit",
-                            value: GermanMetricFormatter.diskThroughput(disk.readBytesPerSec)
+                            label: language.text("Lesegeschwindigkeit", "Read speed"),
+                            value: GermanMetricFormatter.diskThroughput(disk.readBytesPerSec, language: language)
                         )
                         PrimaryTelemetryStatBlock(
-                            label: "Schreibgeschwindigkeit",
-                            value: GermanMetricFormatter.diskThroughput(disk.writeBytesPerSec)
+                            label: language.text("Schreibgeschwindigkeit", "Write speed"),
+                            value: GermanMetricFormatter.diskThroughput(disk.writeBytesPerSec, language: language)
                         )
                     }
                 }
 
                 Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
                     SpecMetadataRow(
-                        label: "Kapazität:",
-                        value: GermanMetricFormatter.memoryGB(disk.capacityBytes)
+                        label: language.text("Kapazität:", "Capacity:"),
+                        value: GermanMetricFormatter.memoryGB(disk.capacityBytes, language: language)
                     )
                     SpecMetadataRow(
-                        label: "Freier Speicher:",
-                        value: GermanMetricFormatter.memoryGB(disk.freeBytes)
+                        label: language.text("Freier Speicher:", "Free space:"),
+                        value: GermanMetricFormatter.memoryGB(disk.freeBytes, language: language)
                     )
                     SpecMetadataRow(
-                        label: "Systemdatenträger:",
-                        value: "Ja"
+                        label: language.text("Systemdatenträger:", "System disk:"),
+                        value: language.text("Ja", "Yes")
                     )
                     SpecMetadataRow(
-                        label: "Typ:",
+                        label: language.text("Typ:", "Type:"),
                         value: disk.mediaType
                     )
                 }
@@ -692,19 +728,20 @@ private struct NetworkDetailSectionView: View {
     let receiveSamples: [Double]
     let sendSamples: [Double]
     let ceilingKBit: Double
+    let language: AppLanguage
 
     private var formattedCeilingLabel: String {
         if ceilingKBit >= 1_000 {
             let mbit = ceilingKBit / 1_000.0
-            return GermanMetricFormatter.networkThroughput(mbit * 1_000_000.0)
+            return GermanMetricFormatter.networkThroughput(mbit * 1_000_000.0, language: language)
         }
-        return "\(Int(ceilingKBit)) KBit/s"
+        return GermanMetricFormatter.networkKiloRate(Int(ceilingKBit), language: language)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Durchsatz")
+                Text(language.text("Durchsatz", "Throughput"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -722,18 +759,19 @@ private struct NetworkDetailSectionView: View {
                 strokeColor: PerformanceResourceTheme.strokeColor(for: .network),
                 secondaryStrokeColor: PerformanceResourceTheme.secondaryStrokeColor(for: .network),
                 showGrid: true,
-                accessibilityChartLabel: "Netzwerkdurchsatz"
+                accessibilityChartLabel: language.text("Netzwerkdurchsatz", "Network throughput"),
+                language: language
             )
             .frame(height: 235)
 
-            ChartBottomAxisRow()
+            ChartBottomAxisRow(language: language)
 
             HStack(spacing: 18) {
                 HStack(spacing: 6) {
                     Rectangle()
                         .fill(PerformanceResourceTheme.strokeColor(for: .network))
                         .frame(width: 16, height: 2)
-                    Text("Empfangen")
+                    Text(language.text("Empfangen", "Receive"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -744,7 +782,7 @@ private struct NetworkDetailSectionView: View {
                         Rectangle().fill(PerformanceResourceTheme.secondaryStrokeColor(for: .network)).frame(width: 5, height: 2)
                         Rectangle().fill(PerformanceResourceTheme.secondaryStrokeColor(for: .network)).frame(width: 5, height: 2)
                     }
-                    Text("Senden (gestrichelt)")
+                    Text(language.text("Senden (gestrichelt)", "Send (dashed)"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -757,38 +795,40 @@ private struct NetworkDetailSectionView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 26) {
                         PrimaryTelemetryStatBlock(
-                            label: "Senden",
+                            label: language.text("Senden", "Send"),
                             value: formatRate(bitsPerSec: network.sendBitsPerSec)
                         )
                         PrimaryTelemetryStatBlock(
-                            label: "Empfangen",
+                            label: language.text("Empfangen", "Receive"),
                             value: formatRate(bitsPerSec: network.receiveBitsPerSec)
                         )
                     }
 
                     HStack(alignment: .top, spacing: 26) {
                         PrimaryTelemetryStatBlock(
-                            label: "Gesamt gesendet",
-                            value: GermanMetricFormatter.memoryGB(network.totalSentBytes, fractionDigits: 2)
+                            label: language.text("Gesamt gesendet", "Total sent"),
+                            value: GermanMetricFormatter.memoryGB(network.totalSentBytes, fractionDigits: 2, language: language)
                         )
                         PrimaryTelemetryStatBlock(
-                            label: "Gesamt empfangen",
-                            value: GermanMetricFormatter.memoryGB(network.totalReceivedBytes, fractionDigits: 2)
+                            label: language.text("Gesamt empfangen", "Total received"),
+                            value: GermanMetricFormatter.memoryGB(network.totalReceivedBytes, fractionDigits: 2, language: language)
                         )
                     }
                 }
 
                 Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
                     SpecMetadataRow(
-                        label: "Adaptertyp:",
-                        value: network.connectionType
+                        label: language.text("Adaptertyp:", "Adapter type:"),
+                        value: language == .english
+                            ? network.connectionType.replacingOccurrences(of: "WLAN", with: "Wi-Fi")
+                            : network.connectionType
                     )
                     SpecMetadataRow(
-                        label: "IPv4-Adresse:",
+                        label: language.text("IPv4-Adresse:", "IPv4 address:"),
                         value: network.ipv4Address
                     )
                     SpecMetadataRow(
-                        label: "IPv6-Adresse:",
+                        label: language.text("IPv6-Adresse:", "IPv6 address:"),
                         value: network.ipv6Address
                     )
                 }
@@ -800,10 +840,10 @@ private struct NetworkDetailSectionView: View {
 
     private func formatRate(bitsPerSec: Double) -> String {
         if bitsPerSec >= 1_000_000 {
-            return GermanMetricFormatter.networkThroughput(bitsPerSec)
+            return GermanMetricFormatter.networkThroughput(bitsPerSec, language: language)
         }
         let kbit = Int((bitsPerSec / 1_000.0).rounded())
-        return "\(kbit) KBit/s"
+        return GermanMetricFormatter.networkKiloRate(kbit, language: language)
     }
 }
 
@@ -813,11 +853,12 @@ private struct NetworkDetailSectionView: View {
 private struct GPUDetailSectionView: View {
     let gpu: GPUMetrics
     let samples: [Double]
+    let language: AppLanguage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("% Auslastung (3D / Compute)")
+                Text(language.text("% Auslastung (3D / Compute)", "% Utilization (3D / Compute)"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -833,44 +874,45 @@ private struct GPUDetailSectionView: View {
                 fillColor: PerformanceResourceTheme.primaryColor(for: .gpu),
                 strokeColor: PerformanceResourceTheme.strokeColor(for: .gpu),
                 showGrid: true,
-                accessibilityChartLabel: "GPU Auslastung"
+                accessibilityChartLabel: language.text("GPU Auslastung", "GPU utilization"),
+                language: language
             )
             .frame(height: 235)
 
-            ChartBottomAxisRow()
+            ChartBottomAxisRow(language: language)
 
             Spacer().frame(height: 10)
 
             HStack(alignment: .top, spacing: 36) {
                 VStack(alignment: .leading, spacing: 14) {
                     PrimaryTelemetryStatBlock(
-                        label: "Auslastung",
-                        value: GermanMetricFormatter.percent(gpu.utilizationPercent)
+                        label: language.text("Auslastung", "Utilization"),
+                        value: GermanMetricFormatter.percent(gpu.utilizationPercent, language: language)
                     )
 
                     HStack(alignment: .top, spacing: 26) {
                         PrimaryTelemetryStatBlock(
-                            label: "GPU-Speicher belegt",
-                            value: GermanMetricFormatter.memoryGB(gpu.allocatedBytes, fractionDigits: 2)
+                            label: language.text("GPU-Speicher belegt", "GPU memory allocated"),
+                            value: GermanMetricFormatter.memoryGB(gpu.allocatedBytes, fractionDigits: 2, language: language)
                         )
                         PrimaryTelemetryStatBlock(
-                            label: "Max. Arbeitsspeicher (Unified)",
-                            value: GermanMetricFormatter.memoryGB(gpu.recommendedMaxWorkingSetBytes, fractionDigits: 1)
+                            label: language.text("Max. Arbeitsspeicher (Unified)", "Max working set (Unified)"),
+                            value: GermanMetricFormatter.memoryGB(gpu.recommendedMaxWorkingSetBytes, fractionDigits: 1, language: language)
                         )
                     }
                 }
 
                 Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
                     SpecMetadataRow(
-                        label: "GPU-Modell:",
+                        label: language.text("GPU-Modell:", "GPU model:"),
                         value: gpu.deviceName
                     )
                     SpecMetadataRow(
-                        label: "Metal-Treiber:",
+                        label: language.text("Metal-Treiber:", "Metal driver:"),
                         value: gpu.metalFamilyDescription
                     )
                     SpecMetadataRow(
-                        label: "Speicherarchitektur:",
+                        label: language.text("Speicherarchitektur:", "Memory architecture:"),
                         value: "Unified Memory"
                     )
                 }
@@ -885,9 +927,11 @@ private struct GPUDetailSectionView: View {
 
 @MainActor
 private struct ChartBottomAxisRow: View {
+    let language: AppLanguage
+
     var body: some View {
         HStack {
-            Text("60 Sekunden")
+            Text(language.text("60 Sekunden", "60 seconds"))
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
             Spacer()

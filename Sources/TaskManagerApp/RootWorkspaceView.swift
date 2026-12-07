@@ -48,6 +48,7 @@ struct RootWorkspaceView: View {
                     if let errorMessage = viewModel.lastErrorMessage {
                         WorkspaceErrorBanner(
                             message: errorMessage,
+                            language: viewModel.language,
                             onDismiss: { viewModel.lastErrorMessage = nil }
                         )
                         Divider()
@@ -78,9 +79,10 @@ struct RootWorkspaceView: View {
         .background(Color(nsColor: .underPageBackgroundColor))
         .frame(minWidth: 900, minHeight: 580)
         .preferredColorScheme(preferredScheme)
+        .environment(\.locale, viewModel.language.locale)
         .overlay {
             if isSplashVisible {
-                SplashView()
+                SplashView(language: viewModel.language)
                     .transition(.opacity)
                     .zIndex(10)
             }
@@ -94,6 +96,7 @@ struct RootWorkspaceView: View {
         .sheet(isPresented: $bindableVM.isNewTaskSheetPresented) {
             NewTaskSheetView()
                 .environment(viewModel)
+                .environment(\.locale, viewModel.language.locale)
         }
         .onChange(of: uiCoordinator.searchFocusRequestToken) { _, _ in
             isSearchFieldFocused = true
@@ -106,6 +109,7 @@ struct RootWorkspaceView: View {
             }
         }
         .task(id: viewModel.updateSpeed) {
+            guard !viewModel.isLiveMonitoringActive else { return }
             await viewModel.refreshOnce()
             guard let intervalSeconds = viewModel.updateSpeed.intervalSeconds else {
                 return
@@ -156,6 +160,11 @@ private struct WorkspaceTopBar: View {
 
     var body: some View {
         @Bindable var bindableVM = viewModel
+        let lang = viewModel.language
+        let searchPrompt = viewModel.tr(
+            "Nach Namen, Herausgeber oder PID suchen",
+            "Search by name, publisher, or PID"
+        )
 
         HStack(spacing: 16) {
             // App Badge + Title
@@ -170,7 +179,7 @@ private struct WorkspaceTopBar: View {
                     }
                     .accessibilityHidden(true)
 
-                Text("Task-Manager")
+                Text(viewModel.tr("Task-Manager", "Task Manager"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -186,24 +195,24 @@ private struct WorkspaceTopBar: View {
                     .accessibilityHidden(true)
 
                 TextField(
-                    "Nach Namen, Herausgeber oder PID suchen",
+                    searchPrompt,
                     text: $bindableVM.searchQuery
                 )
                 .textFieldStyle(.plain)
                 .font(.system(size: 12.5))
                 .focused(isSearchFieldFocused)
-                .accessibilityLabel("Nach Namen, Herausgeber oder PID suchen")
+                .accessibilityLabel(searchPrompt)
 
                 if !viewModel.searchQuery.isEmpty {
-                    Button("Suche löschen", systemImage: "xmark.circle.fill") {
+                    Button(viewModel.tr("Suche löschen", "Clear search"), systemImage: "xmark.circle.fill") {
                         viewModel.searchQuery = ""
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
-                    .help("Suchfeld leeren")
-                    .accessibilityLabel("Suche löschen")
+                    .help(viewModel.tr("Suchfeld leeren", "Clear search field"))
+                    .accessibilityLabel(viewModel.tr("Suche löschen", "Clear search"))
                 }
             }
             .padding(.horizontal, 10)
@@ -222,15 +231,15 @@ private struct WorkspaceTopBar: View {
 
             // Live Update Status Pill
             Menu {
-                Section("Aktualisierungsgeschwindigkeit") {
-                    Picker("Geschwindigkeit", selection: $bindableVM.updateSpeed) {
+                Section(viewModel.tr("Aktualisierungsgeschwindigkeit", "Update speed")) {
+                    Picker(viewModel.tr("Geschwindigkeit", "Speed"), selection: $bindableVM.updateSpeed) {
                         ForEach(UpdateSpeed.allCases) { speed in
-                            Text(speed.titleDE).tag(speed)
+                            Text(speed.title(in: lang)).tag(speed)
                         }
                     }
                 }
                 Divider()
-                Button("Jetzt aktualisieren", systemImage: "arrow.clockwise") {
+                Button(viewModel.tr("Jetzt aktualisieren", "Refresh now"), systemImage: "arrow.clockwise") {
                     Task {
                         await viewModel.refreshOnce()
                     }
@@ -240,7 +249,7 @@ private struct WorkspaceTopBar: View {
                     Circle()
                         .fill(viewModel.updateSpeed == .paused ? Color.orange : Color.green)
                         .frame(width: 7, height: 7)
-                    Text(viewModel.updateSpeed == .paused ? "Angehalten" : viewModel.updateSpeed.titleDE)
+                    Text(viewModel.updateSpeed.title(in: lang))
                         .font(.system(size: 11, weight: .medium))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -260,8 +269,13 @@ private struct WorkspaceTopBar: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Aktualisierungsgeschwindigkeit anpassen")
-            .accessibilityLabel("Aktualisierungsstatus: \(viewModel.updateSpeed.titleDE)")
+            .help(viewModel.tr("Aktualisierungsgeschwindigkeit anpassen", "Adjust update speed"))
+            .accessibilityLabel(
+                viewModel.tr(
+                    "Aktualisierungsstatus: \(viewModel.updateSpeed.title(in: .german))",
+                    "Update status: \(viewModel.updateSpeed.title(in: .english))"
+                )
+            )
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 7)
@@ -280,9 +294,11 @@ private struct WorkspaceNavigationRail: View {
     }
 
     var body: some View {
+        let toggleLabel = viewModel.tr("Navigation ein-/ausblenden", "Toggle navigation")
+
         VStack(alignment: .leading, spacing: 4) {
             // Hamburger Toggle
-            Button("Navigation ein-/ausblenden", systemImage: "line.3.horizontal") {
+            Button(toggleLabel, systemImage: "line.3.horizontal") {
                 viewModel.isSidebarExpanded.toggle()
             }
             .labelStyle(.iconOnly)
@@ -296,12 +312,13 @@ private struct WorkspaceNavigationRail: View {
             )
             .padding(.leading, 5)
             .padding(.bottom, 4)
-            .help("Navigation ein-/ausblenden")
-            .accessibilityLabel("Navigation ein-/ausblenden")
+            .help(toggleLabel)
+            .accessibilityLabel(toggleLabel)
 
             ForEach(SidebarSection.mainNavigationSections) { section in
                 SidebarRailButton(
                     section: section,
+                    language: viewModel.language,
                     isSelected: viewModel.selectedSection == section,
                     isExpanded: viewModel.isSidebarExpanded,
                     action: {
@@ -314,6 +331,7 @@ private struct WorkspaceNavigationRail: View {
 
             SidebarRailButton(
                 section: .settings,
+                language: viewModel.language,
                 isSelected: viewModel.selectedSection == .settings,
                 isExpanded: viewModel.isSidebarExpanded,
                 action: {
@@ -330,6 +348,7 @@ private struct WorkspaceNavigationRail: View {
 @MainActor
 private struct SidebarRailButton: View {
     let section: SidebarSection
+    let language: AppLanguage
     let isSelected: Bool
     let isExpanded: Bool
     let action: () -> Void
@@ -337,9 +356,11 @@ private struct SidebarRailButton: View {
     @State private var isHovered = false
 
     var body: some View {
+        let title = section.title(in: language)
         Button(action: action) {
             SidebarRailButtonLabel(
                 section: section,
+                title: title,
                 isSelected: isSelected,
                 isExpanded: isExpanded,
                 isHovered: isHovered
@@ -348,8 +369,8 @@ private struct SidebarRailButton: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 5)
         .onHover { isHovered = $0 }
-        .help(section.titleDE)
-        .accessibilityLabel(section.titleDE)
+        .help(title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -357,6 +378,7 @@ private struct SidebarRailButton: View {
 @MainActor
 private struct SidebarRailButtonLabel: View {
     let section: SidebarSection
+    let title: String
     let isSelected: Bool
     let isExpanded: Bool
     let isHovered: Bool
@@ -377,7 +399,7 @@ private struct SidebarRailButtonLabel: View {
             .frame(width: 38, height: 34)
 
             if isExpanded {
-                Text(section.titleDE)
+                Text(title)
                     .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -410,9 +432,11 @@ private struct SidebarRailButtonLabel: View {
 @MainActor
 private struct WorkspaceErrorBanner: View {
     let message: String
+    let language: AppLanguage
     let onDismiss: () -> Void
 
     var body: some View {
+        let closeTitle = language.text("Fehlermeldung schließen", "Dismiss error message")
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.shield.fill")
                 .font(.system(size: 14))
@@ -426,99 +450,19 @@ private struct WorkspaceErrorBanner: View {
 
             Spacer(minLength: 8)
 
-            Button("Fehlermeldung schließen", systemImage: "xmark") {
+            Button(closeTitle, systemImage: "xmark") {
                 onDismiss()
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(.secondary)
-            .help("Hinweis ausblenden")
-            .accessibilityLabel("Fehlermeldung schließen")
+            .help(language.text("Hinweis ausblenden", "Hide notice"))
+            .accessibilityLabel(closeTitle)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color.orange.opacity(0.12))
-    }
-}
-
-// MARK: - MenuBarExtra Quick Popover View
-
-@MainActor
-struct MenuBarSummaryView: View {
-    @Environment(TaskManagerViewModel.self) private var viewModel
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        let snap = viewModel.latestSnapshot
-
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Task-Manager", systemImage: "waveform.path.ecg.rectangle")
-                    .font(.system(size: 13, weight: .semibold))
-                Spacer()
-                Text(GermanMetricFormatter.uptime(snap.cpu.uptimeSeconds))
-                    .font(.system(size: 11))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-
-            Divider()
-
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-                GridRow {
-                    Text("CPU:")
-                        .foregroundStyle(.secondary)
-                    Text("\(GermanMetricFormatter.percent(snap.cpu.totalUsagePercent)) (\(GermanMetricFormatter.frequencyGHz(snap.cpu.currentFrequencyGHz)))")
-                        .monospacedDigit()
-                        .fontWeight(.medium)
-                }
-                GridRow {
-                    Text("Arbeitsspeicher:")
-                        .foregroundStyle(.secondary)
-                    Text(GermanMetricFormatter.memorySummaryGB(usedBytes: snap.memory.usedBytes, totalBytes: snap.memory.totalBytes))
-                        .monospacedDigit()
-                        .fontWeight(.medium)
-                }
-                GridRow {
-                    Text("Datenträger 0:")
-                        .foregroundStyle(.secondary)
-                    Text(GermanMetricFormatter.percent(snap.disk.activePercent))
-                        .monospacedDigit()
-                        .fontWeight(.medium)
-                }
-                GridRow {
-                    Text("Netzwerk:")
-                        .foregroundStyle(.secondary)
-                    Text(GermanMetricFormatter.networkSidebarSummary(sendBitsPerSec: snap.network.sendBitsPerSec, receiveBitsPerSec: snap.network.receiveBitsPerSec))
-                        .monospacedDigit()
-                        .fontWeight(.medium)
-                }
-            }
-            .font(.system(size: 12))
-
-            Divider()
-
-            HStack(spacing: 8) {
-                Button("Hauptfenster öffnen", systemImage: "macwindow") {
-                    openWindow(id: "main-workspace")
-                    NSApplication.shared.activate()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-
-                Spacer()
-
-                Button("Aktualisieren", systemImage: "arrow.clockwise") {
-                    Task {
-                        await viewModel.refreshOnce()
-                    }
-                }
-                .controlSize(.small)
-            }
-        }
-        .padding(14)
-        .frame(width: 310)
     }
 }
 

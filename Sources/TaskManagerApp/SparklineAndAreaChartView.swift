@@ -62,6 +62,7 @@ struct PerformanceAreaChart: View {
     var overlayTitle: String? = nil
     var overlayValue: String? = nil
     var accessibilityChartLabel: String = "Leistungsdiagramm"
+    var language: AppLanguage = .german
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -157,7 +158,7 @@ struct PerformanceAreaChart: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityChartLabel)
-        .accessibilityValue(GermanMetricFormatter.percent(min(100.0, (latestPrimaryValue / safeCeiling) * 100.0)))
+        .accessibilityValue(GermanMetricFormatter.percent(min(100.0, (latestPrimaryValue / safeCeiling) * 100.0), language: language))
     }
 
     private func drawSeries(
@@ -212,6 +213,7 @@ struct ResourceSidebarCard: View {
     let samples: [Double]
     var secondarySamples: [Double]? = nil
     var maxValue: Double = 100.0
+    var language: AppLanguage = .german
     let isSelected: Bool
     let action: () -> Void
 
@@ -227,6 +229,7 @@ struct ResourceSidebarCard: View {
                 samples: samples,
                 secondarySamples: secondarySamples,
                 maxValue: maxValue,
+                language: language,
                 isSelected: isSelected,
                 isHovered: isHovered
             )
@@ -249,6 +252,7 @@ private struct ResourceSidebarCardContent: View {
     let samples: [Double]
     let secondarySamples: [Double]?
     let maxValue: Double
+    let language: AppLanguage
     let isSelected: Bool
     let isHovered: Bool
 
@@ -267,7 +271,8 @@ private struct ResourceSidebarCardContent: View {
                 secondaryStrokeColor: PerformanceResourceTheme.secondaryStrokeColor(for: resource),
                 showGrid: false,
                 lineWidth: 1.2,
-                accessibilityChartLabel: title
+                accessibilityChartLabel: title,
+                language: language
             )
             .frame(width: 68, height: 46)
 

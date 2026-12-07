@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen an **Task-Manager** werden in dieser Datei festge
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.0] – 2026-12-07
+
+### Hinzugefügt
+
+- **Deutsch / Englisch Sprachumschalter:** Live-Umschaltung der gesamten Oberfläche zwischen **Deutsch** (`de_DE`) und **English** (`en_US`) direkt in den Einstellungen sowie im macOS-Menü (*Task-Manager → Sprache / Language*), persistent gespeichert in `UserDefaults`.
+- **Zweisprachige Zahlen- und Einheitenformate:** Automatische Anpassung aller Messwerte, Zeitstempel und Durchsatzangaben an die gewählte Sprache (`1.032,4 MB`, `0,1 MBit/s`, `4,05 GHz` auf Deutsch bzw. `1,032.4 MB`, `0.1 Mbps`, `4.05 GHz` auf Englisch) sowie lokalisierte Sicherheits- und Fehlermeldungen.
+- **Statusleistenicon mit Live-Datenanzeige (`MenuBarExtra`):** Natives Retina-Template-Icon in der macOS-Menüleiste mit vertikalen CPU-/RAM-Pegelbalken und jitterfreien Monospace-Werten in vier wählbaren Modi:
+  - *CPU & Arbeitsspeicher* (Standard)
+  - *CPU, RAM & Netzwerk* (inkl. Live-Durchsatz `↓` / `↑`)
+  - *Nur CPU*
+  - *Nur Symbol*
+- **Erweitertes Statusleisten-Popover & Einstellungssektion:** Popover-Dashboard mit 60-Sekunden-Mini-Sparklines für CPU und RAM, Live-Kennzahlen für Datenträger, Netzwerk und GPU, Top-3-CPU-Prozessen mit Direktklick in die Prozessliste sowie Modusauswahl; eigene Einstellungssektion *Statusleiste (Menüleiste)* mit Ein-/Aus-Schalter und Live-Vorschau.
+
+### Geändert
+
+- **Hintergrund-Aktualisierung:** Die periodische Messwerterfassung läuft jetzt zentral im `TaskManagerViewModel`, sodass das Statusleistenicon auch bei geschlossenem Hauptfenster kontinuierlich aktualisiert wird.
+- **Tests:** Erweiterung der Swift-Testing-Suite auf **42 Tests in 7 Suites** für Sprachumschaltung, zweisprachige Formatierung und Statusleisten-Telemetrie.
+
 ## [1.0.0] – 2026-12-02
 
 Erste Veröffentlichung: ein nativer macOS-Task-Manager im Stil des Windows-11-Task-Managers.

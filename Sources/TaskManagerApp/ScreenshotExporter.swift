@@ -94,6 +94,7 @@ enum ScreenshotExporter {
         let resource: PerformanceResource
         let cpuMode: CPUGraphMode
         let expandedSidebar: Bool
+        var language: AppLanguage = .german
     }
 
     static func run(outputDirectory: String) async {
@@ -144,10 +145,13 @@ enum ScreenshotExporter {
             Shot(name: "11-details", section: .details, resource: .cpu, cpuMode: .overall, expandedSidebar: false),
             Shot(name: "12-dienste", section: .services, resource: .cpu, cpuMode: .overall, expandedSidebar: false),
             Shot(name: "13-einstellungen", section: .settings, resource: .cpu, cpuMode: .overall, expandedSidebar: false),
-            Shot(name: "14-navigation-erweitert", section: .processes, resource: .cpu, cpuMode: .overall, expandedSidebar: true)
+            Shot(name: "14-navigation-erweitert", section: .processes, resource: .cpu, cpuMode: .overall, expandedSidebar: true),
+            Shot(name: "16-englisch-prozesse", section: .processes, resource: .cpu, cpuMode: .overall, expandedSidebar: true, language: .english),
+            Shot(name: "17-englisch-einstellungen", section: .settings, resource: .cpu, cpuMode: .overall, expandedSidebar: true, language: .english)
         ]
 
         for shot in shots {
+            vm.language = shot.language
             vm.selectedSection = shot.section
             vm.selectedPerformanceResource = shot.resource
             vm.cpuGraphMode = shot.cpuMode
@@ -155,6 +159,25 @@ enum ScreenshotExporter {
             try? await Task.sleep(for: .milliseconds(700))
             write(host, to: outURL.appendingPathComponent("\(shot.name).png"))
         }
+
+        // 3) Status Bar Icon Modes + Popover Showcase ("15-statusleiste.png")
+        vm.language = .german
+        vm.menuBarDisplayMode = .cpuAndMemory
+        let statusShowcaseWindow = NSWindow(
+            contentRect: NSRect(x: 120, y: 120, width: 780, height: 540),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        let statusHost = NSHostingView(
+            rootView: StatusBarScreenshotShowcaseView()
+                .environment(vm)
+        )
+        statusShowcaseWindow.contentView = statusHost
+        statusShowcaseWindow.orderFrontRegardless()
+        try? await Task.sleep(for: .milliseconds(600))
+        write(statusHost, to: outURL.appendingPathComponent("15-statusleiste.png"))
+        statusShowcaseWindow.orderOut(nil)
     }
 
     private static func write(_ view: NSView, to url: URL) {
@@ -164,6 +187,104 @@ enum ScreenshotExporter {
         if let data = rep.representation(using: .png, properties: [:]) {
             try? data.write(to: url, options: .atomic)
         }
+    }
+}
+
+@MainActor
+private struct StatusBarScreenshotShowcaseView: View {
+    @Environment(TaskManagerViewModel.self) private var viewModel
+
+    private func readout(for mode: MenuBarDisplayMode) -> MenuBarTelemetryReadout {
+        viewModel.menuBarTelemetry(for: mode)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Simulated macOS Top Menu Bar Strip showcasing active live status item
+            HStack(spacing: 14) {
+                Image(systemName: "apple.logo")
+                    .font(.system(size: 13, weight: .semibold))
+                Text("Task-Manager")
+                    .font(.system(size: 13, weight: .semibold))
+                Text("Ablage")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                Text("Navigation")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                MenuBarStatusLabelView(readout: readout(for: .cpuMemoryAndNetwork))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.accentColor.opacity(0.18))
+                    )
+
+                Image(systemName: "wifi")
+                    .font(.system(size: 12.5))
+                Text("Mo. 11:45")
+                    .font(.system(size: 12.5, weight: .medium))
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 30)
+            .background(Color(nsColor: .windowBackgroundColor))
+
+            Divider()
+
+            HStack(alignment: .top, spacing: 24) {
+                // Left Column: All 4 selectable Status Bar Icon Modes
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("4 Statusleisten-Anzeigemodi")
+                        .font(.system(size: 14, weight: .semibold))
+                        .padding(.bottom, 2)
+
+                    ForEach(MenuBarDisplayMode.allCases) { mode in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(mode.title(in: .german))
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+
+                            HStack {
+                                MenuBarStatusLabelView(readout: readout(for: mode))
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(Color(nsColor: .controlBackgroundColor))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .strokeBorder(Color(nsColor: .separatorColor).opacity(0.65), lineWidth: 0.8)
+                            )
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .frame(width: 240)
+
+                // Right Column: Live MenuBar Popover Card
+                MenuBarSummaryView()
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color(nsColor: .windowBackgroundColor))
+                            .shadow(color: Color.primary.opacity(0.16), radius: 14, x: 0, y: 6)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .strokeBorder(Color(nsColor: .separatorColor).opacity(0.7), lineWidth: 0.8)
+                    )
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(nsColor: .underPageBackgroundColor))
+        }
+        .frame(width: 780, height: 540)
     }
 }
 #endif

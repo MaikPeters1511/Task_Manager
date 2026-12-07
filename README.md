@@ -1,6 +1,6 @@
 # Task-Manager für macOS
 
-Ein nativer macOS-Task-Manager im Stil des **Windows-11-Task-Managers**: aufgeräumte Navigationsleiste, gruppierte Prozessliste mit Heatmap und 60-Sekunden-Live-Diagramme für CPU, Arbeitsspeicher, Datenträger, Netzwerk und GPU. Geschrieben in Swift 6 mit SwiftUI und AppKit, komplett auf Deutsch.
+Ein nativer macOS-Task-Manager im Stil des **Windows-11-Task-Managers**: aufgeräumte Navigationsleiste, gruppierte Prozessliste mit Heatmap, Statusleistenicon mit Live-Datenanzeige und 60-Sekunden-Live-Diagramme für CPU, Arbeitsspeicher, Datenträger, Netzwerk und GPU. Geschrieben in Swift 6 mit SwiftUI und AppKit, live umschaltbar zwischen **Deutsch** und **Englisch**.
 
 ![Startbildschirm](docs/screenshots/00-start-logo.png)
 
@@ -32,15 +32,15 @@ Ein nativer macOS-Task-Manager im Stil des **Windows-11-Task-Managers**: aufger�
 | **Benutzer** | Prozesse je Benutzerkonto mit Summen für CPU und Speicher |
 | **Details** | Dichte, sortierbare Tabelle mit PID, Benutzer, Status, CPU, Speicher, Threads, Ports und Pfad |
 | **Dienste** | Hintergrunddienste mit PID, Status, Domain und Beschreibung |
-| **Einstellungen** | Design, Standard-CPU-Ansicht, Aktualisierungsgeschwindigkeit, verschlüsselter Diagnose-Export |
+| **Einstellungen** | Sprache (Deutsch / Englisch), Statusleisten-Datenanzeige mit Live-Vorschau, Design, Standard-CPU-Ansicht, Aktualisierungsgeschwindigkeit, verschlüsselter Diagnose-Export |
 
 Außerdem:
 
-- Menüleisten-Extra mit CPU-, RAM-, Datenträger- und Netzwerk-Kurzübersicht
+- **Statusleistenicon mit Live-Datenanzeige** in der macOS-Menüleiste (vier Modi: *CPU & Arbeitsspeicher*, *CPU, RAM & Netzwerk*, *Nur CPU*, *Nur Symbol*) inklusive Pegelbalken, 60-Sekunden-Mini-Sparklines und Top-3-CPU-Prozessen im Popover
+- **Deutsch / Englisch Live-Umschalter** in den Einstellungen und in der Menüleiste – schaltet alle Ansichten, Menüs sowie Zahlen- und Einheitenformate (`1.032,4 MB`, `0,1 MBit/s` ↔ `1,032.4 MB`, `0.1 Mbps`) sofort um
 - Suche nach Name, Herausgeber oder PID (`⌘F`)
 - Hell, Dunkel oder Systemdarstellung
 - Rücksicht auf „Bewegung reduzieren“ und „Transparenz reduzieren“
-- Deutsche Zahlenformate (`1.032,4 MB`, `0,1 MBit/s`, `4,05 GHz`)
 
 ## Screenshots
 
@@ -93,6 +93,23 @@ Umschaltbar auf die Ansicht **Logische Prozessoren** mit einem Diagramm pro Kern
 Über das Hamburger-Menü (`⌃⌘S`) zeigt die Leiste die Namen der Bereiche.
 
 ![Erweiterte Navigation](docs/screenshots/14-navigation-erweitert.png)
+
+### Statusleistenicon mit Live-Datenanzeige
+
+Direkt in der macOS-Menüleiste zeigt das Retina-Template-Icon Live-Pegelbalken und Monospace-Messwerte (auch bei geschlossenem Hauptfenster). Zur Auswahl stehen vier Modi (*CPU & Arbeitsspeicher*, *CPU, RAM & Netzwerk*, *Nur CPU*, *Nur Symbol*); ein Klick öffnet das Dashboard-Popover mit CPU-/RAM-Sparklines und den Top-3-CPU-Prozessen.
+
+![Statusleistenicon und Popover](docs/screenshots/15-statusleiste.png)
+
+### Mehrsprachigkeit (Deutsch & Englisch)
+
+Über den Umschalter in den Einstellungen (oder im Menü *Task-Manager → Sprache / Language*) wechselt die gesamte App samt Zahlen- und Einheitenformatierung live zwischen **Deutsch** (`de_DE`) und **English** (`en_US`).
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/16-englisch-prozesse.png" alt="English Processes View"><br><sub>Englische Prozessansicht (en_US-Zahlenformate &amp; Navigation)</sub></td>
+    <td><img src="docs/screenshots/17-englisch-einstellungen.png" alt="English Settings View"><br><sub>Sprachumschalter &amp; Statusleisten-Konfiguration auf Englisch</sub></td>
+  </tr>
+</table>
 
 ## Installation
 
@@ -197,6 +214,7 @@ Sources/
     SecurityAndProcessControl.swift    Validierung, Prozesssteuerung, Verschlüsselung
   TaskManagerApp/       SwiftUI- und AppKit-Oberfläche
     RootWorkspaceView.swift            Rahmen, Navigation, Suche
+    MenuBarStatusViews.swift           Statusleistenicon (Retina-Template) und Popover
     ProcessesPageView.swift            Prozesse
     PerformancePageView.swift          Leistung
     SecondaryPagesView.swift           Weitere Bereiche und Dialoge
@@ -212,10 +230,11 @@ docs/screenshots/       Bilder für diese README
 
 ## Tests und Qualitätssicherung
 
-Die Entwicklung folgt **Test-Driven Development** (Red → Green → Refactor) mit Swift Testing. Die Suite hat 33 Tests in 5 Suites und deckt ab:
+Die Entwicklung folgt **Test-Driven Development** (Red → Green → Refactor) mit Swift Testing. Die Suite hat 42 Tests in 7 Suites und deckt ab:
 
 - Ringpuffer für die 60-Sekunden-Verläufe und Heatmap-Berechnung
-- Deutsche Formatierung aller Kennzahlen
+- Zweisprachige Formatierung aller Kennzahlen (`de_DE` und `en_US`) sowie Sprachumschaltung mit `UserDefaults`-Persistenz
+- Statusleisten-Telemetrie in allen vier Anzeigemodi, Persistenz und Top-CPU-Prozessauswahl
 - Pfadvalidierung (Shell-Zeichen, `..`, Interpreter, Skriptdateien) und Signalfreigabe
 - Verschlüsselung (Round-Trip, zufällige Nonces, Manipulationserkennung, Schlüssellänge)
 - ViewModel: Aktualisierung, Gruppierung, Suche, Sortierung und Aktionen mit Fehlerfällen
